@@ -54,3 +54,12 @@ test('no line when the count covers every match, and none for a random-ideas sea
   assert.equal(random.content[0].text.split('\n').length, 5);
   assert.ok(!random.content[0].text.includes('match'));
 });
+
+test('ingredients past the sixth are counted, not dropped without a word', async () => {
+  const eight = await recipesSearchReply({ q: 'stew' }, found([recipe('Stew', 'Other', ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'])]));
+  assert.equal(eight.content[0].text, 'Stew (Other): A, B, C, D, E, F, and 2 more');
+  const six = await recipesSearchReply({ q: 'stew' }, found([recipe('Stew', 'Other', ['A', 'B', 'C', 'D', 'E', 'F'])]));
+  assert.equal(six.content[0].text, 'Stew (Other): A, B, C, D, E, F');
+  const none = await recipesSearchReply({ q: 'stew' }, found([recipe('Stew', 'Other', [])]));
+  assert.equal(none.content[0].text, 'Stew (Other): no ingredients listed');
+});
