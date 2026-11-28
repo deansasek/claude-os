@@ -65,6 +65,14 @@ export function check(op: TabletOp, input: Record<string, unknown>): Checked {
   // a saved station by its name, or none for the last one that played (the Radio app plays it)
   if (op === 'radio') { const station = cleanText(input.station); return { ok: true, op, args: station ? { station } : {} }; }
   // the stopwatch takes one of four actions; any other is refused in a plain sentence
+  // one alarm by its time, switched on: HH:MM, and it counts toward the cap (an alarm that comes back on is one more)
+  if (op === 'switch_on_alarm') {
+    const t = parseHHMM(input.time);
+    if (!t) return { ok: false, error: `“${String(input.time ?? '').slice(0, 20)}” isn’t a time I can use. Give it as HH:MM on the 24-hour clock, like 07:00.` };
+    const busy = full();
+    if (busy) return { ok: false, error: busy };
+    return { ok: true, op, args: { h: t.h, m: t.m } };
+  }
   if (op === 'stopwatch') {
     const action = typeof input.action === 'string' ? input.action : '';
     if (!['start', 'stop', 'reset', 'lap'].includes(action)) return { ok: false, error: 'The stopwatch takes start, stop, reset or lap.' };
@@ -221,6 +229,11 @@ export const tabletServer = createSdkMcpServer({
       'Start, stop, reset or lap the stopwatch in the Clock on the ClaudeOS tablet. action: start, stop, reset or lap. To read the time, use clock_status.',
       { action: z.enum(['start', 'stop', 'reset', 'lap']) },
       async ({ action }) => run('stopwatch', { action })),
+    tool('switch_on_alarm',
+      'Switch on an alarm the user has in the Clock on the ClaudeOS tablet, at one time, e.g. 07:00 for the 7 am alarm. It is an alarm that is off, with its days kept. '
+        + 'Use list_alarms for the times. Says when there is no alarm at that time.',
+      { time: z.string().max(5).describe('The alarm’s time, HH:MM on the 24-hour clock') },
+      async ({ time }) => run('switch_on_alarm', { time })),
     tool('cancel_alarms',
       'Switch off the alarms and reminders you set on the user’s ClaudeOS tablet (set_alarm, set_reminder). It keeps the user’s own alarms '
         + 'and does not delete anything; they can be turned on again in the Clock.',
