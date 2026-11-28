@@ -17,7 +17,9 @@ export async function recipesSearchReply({ q, count }: { q?: string; count?: num
   const n = Math.min(count ?? 5, r.recipes.length);
   const rows = r.recipes.slice(0, n).map(rc => {
     const items = rc.ingredients.slice(0, 6).map(i => i.item).join(', ');
-    return `${rc.name}${rc.tag ? ` (${rc.tag})` : ''}: ${items || 'no ingredients listed'}`;
+    // the ingredients past the sixth are counted, so the reply does not say a dish needs only those six
+    const cut = rc.ingredients.length - 6;
+    return `${rc.name}${rc.tag ? ` (${rc.tag})` : ''}: ${items || 'no ingredients listed'}${cut > 0 ? `, and ${cut} more` : ''}`;
   });
   // the rest are counted, so Claude can say more match (and a bigger count gets them); an empty q gives random ideas, so no line
   const more = r.recipes.length - n;
