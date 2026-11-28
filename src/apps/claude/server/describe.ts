@@ -40,6 +40,10 @@ function plainDetail(tool: string, i: Record<string, any>): string | null {
   if (n === 'lists_add' && typeof i.text === 'string' && typeof i.list === 'string') return `${i.text} to ${i.list}`;
   if (n === 'lists_untick_all' && typeof i.list === 'string') return `${i.list}, every item unticked`;
   if (n === 'lists_rename' && typeof i.list === 'string' && typeof i.name === 'string') return `${i.list} to ${i.name}`;
+  if (n === 'lists_edit' && typeof i.to === 'string' && typeof i.list === 'string') return `${typeof i.text === 'string' && i.text ? `“${i.text}”` : 'the item'} to “${i.to}” on ${i.list}`;
+  if (n === 'lists_tick' && typeof i.list === 'string') return `${typeof i.text === 'string' && i.text ? `“${i.text}”` : 'the item'} on ${i.list}${i.done === false ? ', back on the list' : ', ticked off'}`;
+  if (n === 'lists_remove' && typeof i.list === 'string') return `${typeof i.text === 'string' && i.text ? `“${i.text}”` : 'the item'} from ${i.list}, for good`;
+  if (n === 'news_set_topic' && typeof i.topic === 'string' && typeof i.on === 'boolean') return `${i.topic}, ${i.on ? 'on' : 'off'}`;
   if (n === 'set_reminder' && typeof i.time === 'string' && typeof i.text === 'string') return `${i.time}: ${i.text}`;
   return '';
 }

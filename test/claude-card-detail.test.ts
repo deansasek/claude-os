@@ -37,3 +37,12 @@ test('a write tool’s card says what will change: on or off, the level, the lis
   assert.equal(askFor('mcp__claudeos_lists__lists_rename', { list: 'Garden', name: 'Plants' }).detail, 'Garden to Plants');
   assert.equal(askFor('mcp__claudeos_lists__lists_clear_done', { list: 'shopping' }).detail, 'shopping, the ticked items, for good');
 });
+
+test('the lists and news topic cards name the list, the item and the topic', () => {
+  assert.equal(askFor('mcp__claudeos_lists__lists_edit', { list: 'shopping', text: 'milk', to: 'oat milk' }).detail, '“milk” to “oat milk” on shopping');
+  assert.equal(askFor('mcp__claudeos_lists__lists_tick', { list: 'shopping', text: 'milk', done: false }).detail, '“milk” on shopping, back on the list');
+  assert.equal(askFor('mcp__claudeos_lists__lists_tick', { list: 'shopping', text: 'milk' }).detail, '“milk” on shopping, ticked off');
+  assert.equal(askFor('mcp__claudeos_lists__lists_remove', { list: 'shopping', text: 'milk' }).detail, '“milk” from shopping, for good');
+  assert.equal(askFor('mcp__claudeos_news__news_set_topic', { topic: 'BBC technology', on: true }).detail, 'BBC technology, on');
+  assert.equal(askFor('mcp__claudeos_news__news_set_topic', { topic: 'AP', on: false }).detail, 'AP, off');
+});
