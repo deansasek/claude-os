@@ -55,16 +55,16 @@ function daysFrom(v: unknown): number[] | { error: string } {
 /** Check a tool's arguments; the error is a plain sentence for Claude. */
 export function check(op: TabletOp, input: Record<string, unknown>): Checked {
   // the Clock's status and cancels take no arguments; they run on the tablet, where the Clock's state is
+  // a timer by its name, or the one in front
   if (op === 'cancel_timer' || op === 'pause_timer' || op === 'resume_timer') return { ok: true, op, args: { label: cleanText(input.label) } };
   // whole minutes, added (plus) or taken off (minus), and not zero; the Clock caps the change too (nudgeTimer)
   if (op === 'adjust_timer') {
     const m = input.minutes;
     if (typeof m !== 'number' || !Number.isInteger(m) || m === 0 || Math.abs(m) > 60) return { ok: false, error: 'The change is whole minutes, from -60 to 60, and not zero.' };
     return { ok: true, op, args: { minutes: m, label: cleanText(input.label) } };
-  }   // a timer by its name, or the one in front
+  }
   // a saved station by its name, or none for the last one that played (the Radio app plays it)
   if (op === 'radio') { const station = cleanText(input.station); return { ok: true, op, args: station ? { station } : {} }; }
-  // the stopwatch takes one of four actions; any other is refused in a plain sentence
   // one alarm by its time, switched on: HH:MM, and it counts toward the cap (an alarm that comes back on is one more)
   if (op === 'switch_on_alarm') {
     const t = parseHHMM(input.time);
@@ -73,6 +73,7 @@ export function check(op: TabletOp, input: Record<string, unknown>): Checked {
     if (busy) return { ok: false, error: busy };
     return { ok: true, op, args: { h: t.h, m: t.m } };
   }
+  // the stopwatch takes one of four actions; any other is refused in a plain sentence
   if (op === 'stopwatch') {
     const action = typeof input.action === 'string' ? input.action : '';
     if (!['start', 'stop', 'reset', 'lap'].includes(action)) return { ok: false, error: 'The stopwatch takes start, stop, reset or lap.' };
@@ -85,7 +86,6 @@ export function check(op: TabletOp, input: Record<string, unknown>): Checked {
     if (!t) return { ok: false, error: `“${String(input.time ?? '').slice(0, 20)}” isn’t a time I can use. Give it as HH:MM on the 24-hour clock, like 07:00.` };
     return { ok: true, op, args: { h: t.h, m: t.m } };
   }
-  // read the volume (no input), or set a level from 0 to 100, or step it up or down, mute or unmute: one of those, not both
   // the screen's mode (light, dark, time or system); with none, the tool only reads it
   if (op === 'theme') {
     if (input.mode === undefined) return { ok: true, op, args: {} };
@@ -103,6 +103,7 @@ export function check(op: TabletOp, input: Record<string, unknown>): Checked {
     if (typeof act === 'string') return ['up', 'down'].includes(act) ? { ok: true, op, args: { action: act } } : { ok: false, error: 'The action is up or down.' };
     return { ok: true, op, args: {} };
   }
+  // read the volume (no input), or set a level from 0 to 100, or step it up or down, mute or unmute: one of those, not both
   if (op === 'volume') {
     const hasLevel = typeof input.level === 'number', act = input.action;
     if (hasLevel && typeof act === 'string') return { ok: false, error: 'Give a level or an action, not both.' };
