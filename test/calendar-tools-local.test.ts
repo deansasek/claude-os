@@ -58,3 +58,17 @@ test('a range with the ICS calendar failing says its events are not included, no
   assert.match(r.content[0].text, /The ICS calendar couldn’t be read just now, so its events are not included/);
   assert.doesNotMatch(r.content[0].text, /may be a little out of date/);
 });
+
+test('no ICS address: today includes the connector events from its cache, and the connector is not read otherwise', async () => {
+  const cached = (day: string) => day === 'today'
+    ? { status: 'ok', cached: true, events: [{ title: 'Standup', start: new Date(2026, 10, 28, 10).getTime(), end: new Date(2026, 10, 28, 10, 30).getTime(), allDay: false }] }
+    : { status: 'miss' };
+  const r = await calendarTodayReply('today', notSet, () => [] as never, now, (d) => cached(d) as never);
+  assert.match(r.content[0].text, /Standup/);
+  assert.doesNotMatch(r.content[0].text, /No calendar is set up yet/);
+  let read = false;
+  await calendarTodayReply('today', async () => ({ status: 'ok', events: [], today: '2026-11-28' }) as never, () => [] as never, now, () => { read = true; return { status: 'miss' }; });
+  assert.equal(read, false);
+  const miss = await calendarTodayReply('today', notSet, () => [] as never, now, () => ({ status: 'miss' }));
+  assert.match(miss.content[0].text, /No calendar is set up yet/);
+});
