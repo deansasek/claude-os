@@ -51,3 +51,10 @@ test('a failed ICS read with no ClaudeOS events is still an error', async () => 
   assert.equal(r.isError, true);
   assert.match(r.content[0].text, /Couldn’t read the calendar: down/);
 });
+
+test('a range with the ICS calendar failing says its events are not included, not that they may be a little out of date', async () => {
+  const r = await calendarRangeReply({ days: 2 }, async () => ({ status: 'error', events: [], error: 'down' }) as never, () => [ev('Cinema', 19, 1)] as never, now);
+  assert.match(r.content[0].text, /Cinema/);
+  assert.match(r.content[0].text, /The ICS calendar couldn’t be read just now, so its events are not included/);
+  assert.doesNotMatch(r.content[0].text, /may be a little out of date/);
+});
