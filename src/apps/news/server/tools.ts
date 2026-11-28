@@ -41,7 +41,8 @@ export function newsSetTopicReply(
   view: () => { topics: { id: string; name: string; on: boolean }[] } = () => topicsView(),
   set: (body: unknown) => { ok: boolean; error?: string } = (b) => setTopic(b),
 ) {
-  const v = view();
+  let v: ReturnType<typeof view>;
+  try { v = view(); } catch { return text('The News topics couldn’t be read just now. Try again in a little while.', true); }
   const want = topic.trim().toLowerCase();
   const hit = v.topics.find(t => t.id.toLowerCase() === want || t.name.trim().toLowerCase() === want);
   if (!hit) return text(`There’s no News topic called “${topic}”. The topics are: ${v.topics.map(t => t.name).join(', ')}.`, true);
