@@ -71,7 +71,11 @@ export async function weatherForecast({ days, hours }: { days?: number; hours?: 
     for (let i = first; i < Math.min(first + hours, h.time.length); i++) {
       lines.push(`${h.time[i].slice(11, 16)}: ${Math.round(h.temperature_2m[i])}${unit}, ${skyWords(h.weather_code[i])}, rain ${Math.round(h.precipitation_probability?.[i] ?? 0)}%, wind ${Math.round(h.wind_speed_10m?.[i] ?? 0)} ${r.wind_unit}`);
     }
-    if (lines.length) hourRows = `\nNext hours:\n${lines.join('\n')}`;
+    if (lines.length) {
+      // fewer hours left in the forecast than were asked: say so, so the short list is not taken for all of it
+      const note = lines.length < hours ? `\nOnly ${lines.length} ${lines.length === 1 ? 'hour is' : 'hours are'} in the forecast.` : '';
+      hourRows = `\nNext hours:\n${lines.join('\n')}${note}`;
+    }
   }
   // the air quality and the pollen, when the air request answered (airLine and pollenLine are the Weather app's words)
   const airSay = [airLine(r.air ?? null), pollenLine(r.air ?? null)].filter(Boolean).map(x => `${x}.`).join(' ');
