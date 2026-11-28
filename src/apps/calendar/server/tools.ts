@@ -6,6 +6,7 @@ import { createSdkMcpServer, tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import type { CalEvent, CalEvents } from '../api.ts';
 import { events, eventsBetween } from './calendar.ts';
+import { cachedConnectorEvents } from './connector.ts';
 import { addLocalEvent, localEventsIfReadable } from './local.ts';
 import { mergeRange, withLocalDays, type RangeAnswer } from './range-merge.ts';
 
@@ -23,18 +24,31 @@ function row(e: CalEvent): string {
 }
 
 /** The calendar_today reply. The ICS events and the ClaudeOS events (local.ts) are both read; NOT_SET only when both are empty. */
+/** The cached claude.ai connector read for one day (no Claude turn). The parameter lets tests pass their own. */
+type ConnFn = (day: 'today' | 'tomorrow') => ReturnType<typeof cachedConnectorEvents>;
+/** The connector's cached events for one day, as the Calendar app's CalEvent rows. Empty when nothing fresh is cached. */
+function connectorDay(conn: ConnFn, day: 'today' | 'tomorrow'): CalEvent[] {
+  const c = conn(day);
+  if (c.status !== 'ok') return [];
+  return c.events.map(e => ({ title: e.title, start: new Date(e.start).toISOString(), end: new Date(e.end).toISOString(), allDay: e.allDay, day }));
+}
+
 export async function calendarTodayReply(
   day: 'today' | 'tomorrow' | 'both' | undefined,
   read: () => Promise<CalEvents> = events,
   local: (from: number, to: number) => ReturnType<typeof localEventsIfReadable> = localEventsIfReadable,
   now: Date = new Date(),
+  conn: ConnFn = cachedConnectorEvents,
 ) {
   const ans = await read();
   const at = (add: number): number => new Date(now.getFullYear(), now.getMonth(), now.getDate() + add).getTime();
   const localDays = local(at(0), at(2));
-  if (ans.status === 'not_set' && localDays !== null && !localDays.length) return text(NOT_SET);
+  // no ICS address: the claude.ai connector's events come from its cache (no Claude turn), as the Calendar app shows them
+  const connToday = ans.status === 'not_set' ? connectorDay(conn, 'today') : [];
+  const connTomorrow = ans.status === 'not_set' ? connectorDay(conn, 'tomorrow') : [];
+  if (ans.status === 'not_set' && localDays !== null && !localDays.length && !connToday.length && !connTomorrow.length) return text(NOT_SET);
   // the ClaudeOS events are added to the day's list; a ClaudeOS calendar that can't be read is said, not hidden
-  const base: CalEvents = ans.status === 'not_set' ? { ...ans, status: 'ok', events: [] } : ans;
+  const base: CalEvents = ans.status === 'not_set' ? { ...ans, status: 'ok', events: [...connToday, ...connTomorrow] } : ans;
   const merged = localDays === null ? base : withLocalDays(base, localDays, at(0), at(1), at(2));
   // only an error with no ClaudeOS events to show is an error: the user's own events still show when the ICS calendar fails
   if (merged.status === 'error') return text(`Couldn’t read the calendar: ${ans.error ?? 'unknown error'}`, true);
