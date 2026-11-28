@@ -71,7 +71,7 @@ test('the tool is wired into each session, and its card has plain words and deta
   const describe = readFileSync(new URL('../src/apps/claude/server/describe.ts', import.meta.url), 'utf8');
   assert.ok(turns.includes('claudeos_meals: mealsServer'));
   assert.ok(cards.includes("'mcp__claudeos_meals__meals_plan': { now: 'Plan a dinner', past: 'Planned a dinner', doing: 'Planning a dinner' },"));
-  assert.ok(describe.includes("if (n === 'meals_plan' && typeof i.day === 'string' && typeof i.dinner === 'string') return `${i.day}: ${i.dinner}`;"));
+  assert.ok(describe.includes("if (n === 'meals_plan' && typeof i.day === 'string' && typeof i.dinner === 'string') return `${i.day}"));
 });
 
 test('a date next week is planned without week, and a date past next week is refused', () => {

@@ -74,3 +74,10 @@ test('an alarm or reminder card names its repeat days, and an off or one-time al
   assert.equal(askFor('mcp__claudeos_tablet__set_reminder', { time: '07:00', text: 'Take the chicken out', days: [1, 2, 3, 4, 5] }).detail, '07:00 on weekdays: Take the chicken out');
   assert.equal(askFor('mcp__claudeos_tablet__switch_off_alarm', { time: '07:00' }).detail, '07:00');
 });
+
+test('the meals cards say next week when the night is next week, and a date needs no suffix', () => {
+  assert.equal(askFor('mcp__claudeos_meals__meals_plan', { day: 'Thursday', dinner: 'lasagne', week: 1 }).detail, 'Thursday, next week: lasagne');
+  assert.equal(askFor('mcp__claudeos_meals__meals_plan', { day: 'Thursday', dinner: 'lasagne' }).detail, 'Thursday: lasagne');
+  assert.equal(askFor('mcp__claudeos_meals__meals_clear', { day: 'Thursday', week: 1 }).detail, 'Thursday, next week');
+  assert.equal(askFor('mcp__claudeos_meals__meals_plan', { day: '2026-12-03', dinner: 'soup', week: 1 }).detail, '2026-12-03: soup');
+});

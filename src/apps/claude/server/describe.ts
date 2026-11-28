@@ -26,8 +26,8 @@ function plainDetail(tool: string, i: Record<string, any>): string | null {
   if (n === 'ha_call_service' && typeof i.entity_id === 'string') return `${i.domain}.${i.service} on ${i.entity_id}${typeof i.temperature === 'number' ? `, ${i.temperature}°` : ''}`;
   if (n === 'ha_activate_scene' && typeof i.scene === 'string') return i.scene;
   // the night and the dish, so the approval shows what goes on the plan: "Thursday: lasagne"
-  if (n === 'meals_plan' && typeof i.day === 'string' && typeof i.dinner === 'string') return `${i.day}: ${i.dinner}`;
-  if (n === 'meals_clear' && typeof i.day === 'string') return i.day;
+  if (n === 'meals_plan' && typeof i.day === 'string' && typeof i.dinner === 'string') return `${i.day}${i.week === 1 && !/^\d{4}-/.test(i.day) ? ', next week' : ''}: ${i.dinner}`;
+  if (n === 'meals_clear' && typeof i.day === 'string') return `${i.day}${i.week === 1 && !/^\d{4}-/.test(i.day) ? ', next week' : ''}`;
   if (n === 'radio_play') return typeof i.station === 'string' && i.station ? i.station : 'the last station';
   if (n === 'calendar_add' && typeof i.title === 'string' && typeof i.date === 'string') return `${i.title}, ${i.date}${typeof i.start === 'string' ? ` at ${i.start}${typeof i.end === 'string' ? `–${i.end}` : ''}` : ' (all day)'}`;
   if (n === 'calendar_remove' && typeof i.title === 'string' && typeof i.date === 'string') return `${i.title}, ${i.date}`;
