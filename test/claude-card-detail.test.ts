@@ -62,3 +62,9 @@ test('the calendar_add card names the end time when there is one', () => {
   assert.equal(add({ start: '09:00' }), 'Dentist, 2026-12-01 at 09:00');
   assert.equal(add({}), 'Dentist, 2026-12-01 (all day)');
 });
+
+test('the stopwatch card says which action Claude will run', () => {
+  assert.equal(askFor('mcp__claudeos_tablet__stopwatch', { action: 'reset' }).detail, 'reset');
+  assert.equal(askFor('mcp__claudeos_tablet__stopwatch', { action: 'start' }).detail, 'start');
+  assert.equal(describeTool('mcp__claudeos_tablet__stopwatch', { action: 'lap' }).detail, 'lap');
+});
