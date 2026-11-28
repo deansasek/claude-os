@@ -72,3 +72,15 @@ test('a new start alone keeps the event’s length, and a late start stops at 23
   calendarEditReply({ title: 'Dentist', date: '2026-12-03', newStart: '23:45' }, () => [ev('a', 'Dentist', 10)] as never, recorder(calls));
   assert.equal(calls[1].end, new Date(2026, 11, 3, 23, 59).getTime());
 });
+
+test('an event that runs over more than one day is refused, and nothing is changed', () => {
+  const calls: any[] = [];
+  const trip = { id: 't', title: 'Trip', start: new Date(2026, 11, 3).getTime(), end: new Date(2026, 11, 6).getTime(), allDay: true, calendar: 'claudeos' };
+  const r = calendarEditReply({ title: 'Trip', date: '2026-12-03', newTitle: 'Holiday' }, () => [trip] as never, recorder(calls));
+  assert.equal(r.isError, true);
+  assert.match(r.content[0].text, /runs over more than one day/);
+  const night = { id: 'n', title: 'Late', start: new Date(2026, 11, 3, 22).getTime(), end: new Date(2026, 11, 4, 1).getTime(), allDay: false, calendar: 'claudeos' };
+  const late = calendarEditReply({ title: 'Late', date: '2026-12-03', newTitle: 'Later' }, () => [night] as never, recorder(calls));
+  assert.equal(late.isError, true);
+  assert.equal(calls.length, 0);
+});
