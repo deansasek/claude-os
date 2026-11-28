@@ -29,7 +29,7 @@ function plainDetail(tool: string, i: Record<string, any>): string | null {
   if (n === 'radio_play') return typeof i.station === 'string' && i.station ? i.station : 'the last station';
   if (n === 'calendar_add' && typeof i.title === 'string' && typeof i.date === 'string') return `${i.title}, ${i.date}${typeof i.start === 'string' ? ` at ${i.start}` : ' (all day)'}`;
   if (n === 'calendar_remove' && typeof i.title === 'string' && typeof i.date === 'string') return `${i.title}, ${i.date}`;
-  if (n === 'calendar_edit' && typeof i.title === 'string' && typeof i.date === 'string') return `${i.title}, ${i.date}${typeof i.newDate === 'string' ? ` to ${i.newDate}` : ''}`;
+  if (n === 'calendar_edit' && typeof i.title === 'string' && typeof i.date === 'string') return `${i.title}, ${i.date}${typeof i.newDate === 'string' ? ` to ${i.newDate}` : ''}${typeof i.newStart === 'string' ? ` at ${i.newStart}${typeof i.newEnd === 'string' ? `–${i.newEnd}` : ''}` : ''}${typeof i.newTitle === 'string' ? ` as “${i.newTitle}”` : ''}`;
   // the write tools: what will change, so the card says it (on or off, the level, the list, the new name, the minutes)
   if (n === 'set_dnd' && typeof i.on === 'boolean') return i.on ? 'on' : 'off';
   if (n === 'set_volume' && (typeof i.level === 'number' || typeof i.action === 'string')) return typeof i.level === 'number' ? `to ${i.level}` : `${i.action}`;

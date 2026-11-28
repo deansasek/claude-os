@@ -46,3 +46,12 @@ test('the lists and news topic cards name the list, the item and the topic', () 
   assert.equal(askFor('mcp__claudeos_news__news_set_topic', { topic: 'BBC technology', on: true }).detail, 'BBC technology, on');
   assert.equal(askFor('mcp__claudeos_news__news_set_topic', { topic: 'AP', on: false }).detail, 'AP, off');
 });
+
+test('the calendar_edit card shows the new date, start, end and title, so a start-only move is not shown as no change', () => {
+  const edit = (x: object) => askFor('mcp__claudeos_calendar__calendar_edit', { title: 'Dentist', date: '2026-12-02', ...x }).detail;
+  assert.equal(edit({}), 'Dentist, 2026-12-02');
+  assert.equal(edit({ newStart: '09:00' }), 'Dentist, 2026-12-02 at 09:00');
+  assert.equal(edit({ newStart: '09:00', newEnd: '10:30' }), 'Dentist, 2026-12-02 at 09:00–10:30');
+  assert.equal(edit({ newTitle: 'Check' }), 'Dentist, 2026-12-02 as “Check”');
+  assert.equal(edit({ newDate: '2026-12-03', newStart: '09:00' }), 'Dentist, 2026-12-02 to 2026-12-03 at 09:00');
+});
