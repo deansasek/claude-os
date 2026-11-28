@@ -10,6 +10,7 @@ import { cachedConnectorEvents } from './connector.ts';
 import { addLocalEvent, deleteLocalEvent, localEventsIfReadable, updateLocalEvent } from './local.ts';
 import { mergeRange, withLocalDays, type RangeAnswer } from './range-merge.ts';
 import { shiftEnd } from '../web/pickers.ts';
+import { formCanShow } from '../web/edit.ts';
 
 const text = (t: string, isError = false) => ({ content: [{ type: 'text' as const, text: t }], ...(isError ? { isError: true } : {}) });
 
@@ -185,6 +186,8 @@ export function calendarEditReply(
   }
   if (hits.length > 1) return text(`More than one “${args.title}” is on ${on}, at ${hits.map(e => clock(e.start)).join(' and ')}. Give the start time to pick one.`, true);
   const hit = hits[0];
+  // an event that runs over more than one day is not changed here, as the Calendar editor refuses it (formCanShow)
+  if (!formCanShow(hit)) return text(`“${hit.title}” runs over more than one day, so it can’t be changed here. Remove it and add it again.`, true);
   // the times stay the same unless new ones are given; a whole-day event stays whole-day unless allDay says otherwise
   const allDay = args.allDay ?? hit.allDay;
   // a new start alone keeps the event’s length (shiftEnd, as the Calendar editor does), so the end is not left before the start
