@@ -24,3 +24,14 @@ test('the tool is wired in and its approval card has plain words', () => {
   assert.ok(tools.includes("tool('lists_suggest',"));
   assert.ok(cards.includes("'mcp__claudeos_lists__lists_suggest': { now: 'Look at what you often buy', past: 'Looked at what you often buy', doing: 'Looking at what you often buy' },"));
 });
+
+test('a list other than Shopping gets the Shopping suggestions, checked against Shopping, and is told so', () => {
+  const many = { ok: true, lists: [
+    { id: 'shopping', name: 'Shopping', kind: 'check', items: [{ id: '1', text: 'Milk', done: false }] },
+    { id: 'todo', name: 'To-do', kind: 'check', items: [] },
+  ] } as never;
+  const r = listsSuggestReply('To-do', () => many, (onList) => (onList.includes('Milk') ? [] : ['Eggs']));
+  assert.equal(r.content[0].text, 'Suggestions are only for Shopping. Nothing to suggest for Shopping yet.');
+  const eggs = listsSuggestReply('To-do', () => many, () => ['Eggs']);
+  assert.equal(eggs.content[0].text, 'Suggestions are only for Shopping. Often bought, and not on Shopping now: Eggs.');
+});
