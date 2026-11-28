@@ -64,6 +64,12 @@ export function check(op: TabletOp, input: Record<string, unknown>): Checked {
   }   // a timer by its name, or the one in front
   // a saved station by its name, or none for the last one that played (the Radio app plays it)
   if (op === 'radio') { const station = cleanText(input.station); return { ok: true, op, args: station ? { station } : {} }; }
+  // the stopwatch takes one of four actions; any other is refused in a plain sentence
+  if (op === 'stopwatch') {
+    const action = typeof input.action === 'string' ? input.action : '';
+    if (!['start', 'stop', 'reset', 'lap'].includes(action)) return { ok: false, error: 'The stopwatch takes start, stop, reset or lap.' };
+    return { ok: true, op, args: { action } };
+  }
   if (op === 'clock_status' || op === 'cancel_alarms' || op === 'tablet_status' || op === 'list_alarms' || op === 'radio_stop' || op === 'radio_saved') return { ok: true, op, args: {} };
   // one alarm by its time: HH:MM, the same check as set_alarm, with no cap (it switches an alarm off, it does not add one)
   if (op === 'switch_off_alarm') {
@@ -211,6 +217,10 @@ export const tabletServer = createSdkMcpServer({
         + 'With no name it plays the station that played last. Say the station is playing, or that there is no station with that name.',
       { station: z.string().max(60).optional() },
       async ({ station }) => run('radio', station ? { station } : {})),
+    tool('stopwatch',
+      'Start, stop, reset or lap the stopwatch in the Clock on the ClaudeOS tablet. action: start, stop, reset or lap. To read the time, use clock_status.',
+      { action: z.enum(['start', 'stop', 'reset', 'lap']) },
+      async ({ action }) => run('stopwatch', { action })),
     tool('cancel_alarms',
       'Switch off the alarms and reminders you set on the user’s ClaudeOS tablet (set_alarm, set_reminder). It keeps the user’s own alarms '
         + 'and does not delete anything; they can be turned on again in the Clock.',

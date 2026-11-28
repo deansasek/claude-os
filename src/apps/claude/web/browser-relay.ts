@@ -20,7 +20,7 @@ import { articleFor, daysText, sayDuration } from '../../../core/web/voice-parse
 import { call } from './sessions/pin.ts';
 import { cur, getControl } from '../../browser/web/state.ts';
 
-type Op = 'read' | 'click' | 'type' | 'screenshot' | 'open' | 'back' | 'timer' | 'alarm' | 'reminder' | 'notify' | 'routine' | 'clock_status' | 'cancel_timer' | 'cancel_alarms' | 'tablet_status' | 'dnd' | 'pause_timer' | 'resume_timer' | 'adjust_timer' | 'list_alarms' | 'volume' | 'theme' | 'switch_off_alarm' | 'radio' | 'radio_stop' | 'radio_saved';
+type Op = 'read' | 'click' | 'type' | 'screenshot' | 'open' | 'back' | 'timer' | 'alarm' | 'reminder' | 'notify' | 'routine' | 'clock_status' | 'cancel_timer' | 'cancel_alarms' | 'tablet_status' | 'dnd' | 'pause_timer' | 'resume_timer' | 'adjust_timer' | 'list_alarms' | 'volume' | 'theme' | 'switch_off_alarm' | 'radio' | 'radio_stop' | 'radio_saved' | 'stopwatch';
 interface Job { id: string; op: Op; ref?: string; text?: string; args?: Record<string, unknown> }
 interface NextReply { ok: boolean; job?: Job | null; error?: string }
 type Answer = { ok: boolean; data: string };
@@ -71,6 +71,23 @@ function runRadioSaved(): Answer {
   return { ok: true, data: `${list} ${playingSay(nowPlaying(), mediaState())}` };
 }
 
+/** stopwatch: start, stop, reset or lap the Clock's stopwatch, with the voice's words (voice-commands.ts). */
+function runStopwatch(a: Record<string, unknown>): Answer {
+  const clock = getClock();
+  if (!clock) return { ok: false, data: 'The tablet’s Clock isn’t ready. Try again in a moment.' };
+  const action = str(a.action);
+  if (action === 'reset') { clock.stopwatchReset(); return { ok: true, data: 'Stopwatch reset.' }; }
+  if (action === 'lap') {
+    const n = clock.stopwatchLap();
+    return { ok: true, data: n === null ? 'The stopwatch isn’t running.' : `Lap ${n}.` };
+  }
+  if (action === 'start') return { ok: true, data: clock.stopwatch(true) ? 'Started the stopwatch.' : 'The stopwatch is already running.' };
+  // stop: a running stopwatch is stopped; one that is not says where it is
+  if (clock.stopwatchRunning()) { clock.stopwatch(false); return { ok: true, data: 'Stopped.' }; }
+  const left = clock.stopwatchTime();
+  return { ok: true, data: left < 1000 ? 'The stopwatch isn’t running.' : `The stopwatch is already stopped at ${sayDuration(Math.floor(left / 1000) * 1000)}.` };
+}
+
 /** radio_stop: pauses the radio that plays, as "stop the radio" does by voice (voice-commands.ts). Says so when no radio is playing. */
 function runRadioStop(): Answer {
   if (!radioStopHeard(mediaState())) return { ok: true, data: 'The radio isn’t playing.' };
@@ -109,6 +126,7 @@ function run(job: Job): Promise<Answer> | Answer {
   if (job.op === 'radio') return runRadio(job.args || {});
   if (job.op === 'radio_stop') return runRadioStop();
   if (job.op === 'radio_saved') return runRadioSaved();
+  if (job.op === 'stopwatch') return runStopwatch(job.args || {});
   if (job.op === 'tablet_status') return runStatus();
   if (job.op === 'dnd') return runDnd(job.args || {});
   if (job.op === 'volume') return runVolume(job.args || {});
