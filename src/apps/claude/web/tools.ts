@@ -50,7 +50,7 @@ const BUILT_IN: Record<string, ToolWords> = {
   'mcp__claudeos_tablet__set_reminder': { now: 'Set a reminder on the tablet', past: 'Set a reminder on the tablet', doing: 'Setting a reminder' },
   'mcp__claudeos_tablet__notify':       { now: 'Show a notification on the tablet', past: 'Showed a notification on the tablet', doing: 'Sending a notification' },
   'mcp__claudeos_tablet__clock_status': { now: 'Check the tablet’s Clock', past: 'Checked the tablet’s Clock', doing: 'Checking the Clock' },
-  'mcp__claudeos_tablet__tablet_status': { now: 'Check the tablet’s battery and Wi-Fi', past: 'Checked the tablet’s battery and Wi-Fi', doing: 'Checking the battery and Wi-Fi' },
+  'mcp__claudeos_tablet__tablet_status': { now: 'Check the tablet’s status', past: 'Checked the tablet’s status', doing: 'Checking the tablet’s status' },
   'mcp__claudeos_tablet__cancel_timer': { now: 'Cancel the tablet timer', past: 'Cancelled the tablet timer', doing: 'Cancelling the timer' },
   'mcp__claudeos_tablet__set_dnd': { now: 'Change Do Not Disturb', past: 'Changed Do Not Disturb', doing: 'Changing Do Not Disturb' },
   'mcp__claudeos_tablet__adjust_timer': { now: 'Change a timer', past: 'Changed a timer', doing: 'Changing a timer' },
