@@ -9,7 +9,7 @@
 import { browser, device, nativeHas } from '../../../core/web/device.ts';
 import { store } from '../../../core/web/dom.ts';
 import { mediaState, nowPlaying, pauseMedia } from '../../../core/web/media.ts';
-import { alreadyPlayingSay, isSameStation, matchStation, radioStopHeard } from '../../../core/web/voice-radio.ts';
+import { alreadyPlayingSay, isSameStation, matchStation, playingSay, radioStopHeard } from '../../../core/web/voice-radio.ts';
 import type { Station } from '../../../apps/radio/api.ts';
 import { batterySay } from '../../../core/web/voice-battery.ts';
 import { wifiSay } from '../../../core/web/voice-wifi.ts';
@@ -20,7 +20,7 @@ import { articleFor, daysText, sayDuration } from '../../../core/web/voice-parse
 import { call } from './sessions/pin.ts';
 import { cur, getControl } from '../../browser/web/state.ts';
 
-type Op = 'read' | 'click' | 'type' | 'screenshot' | 'open' | 'back' | 'timer' | 'alarm' | 'reminder' | 'notify' | 'routine' | 'clock_status' | 'cancel_timer' | 'cancel_alarms' | 'tablet_status' | 'dnd' | 'pause_timer' | 'resume_timer' | 'adjust_timer' | 'list_alarms' | 'volume' | 'theme' | 'switch_off_alarm' | 'radio' | 'radio_stop';
+type Op = 'read' | 'click' | 'type' | 'screenshot' | 'open' | 'back' | 'timer' | 'alarm' | 'reminder' | 'notify' | 'routine' | 'clock_status' | 'cancel_timer' | 'cancel_alarms' | 'tablet_status' | 'dnd' | 'pause_timer' | 'resume_timer' | 'adjust_timer' | 'list_alarms' | 'volume' | 'theme' | 'switch_off_alarm' | 'radio' | 'radio_stop' | 'radio_saved';
 interface Job { id: string; op: Op; ref?: string; text?: string; args?: Record<string, unknown> }
 interface NextReply { ok: boolean; job?: Job | null; error?: string }
 type Answer = { ok: boolean; data: string };
@@ -54,6 +54,21 @@ async function loop(): Promise<void> {
     lastJobAt = Date.now();
     await call('browser/result', { id: r.job.id, ok: answer.ok, data: answer.data }).catch(() => undefined);
   }
+}
+
+/** radio_saved: the saved stations (the favourites, then the recent ones not already listed) and what plays now. */
+function runRadioSaved(): Answer {
+  let favs: Station[] = [], recent: Station[] = [];
+  try { favs = JSON.parse(store.get('radio.favs') || '[]') as Station[]; } catch { /* none kept */ }
+  try { recent = JSON.parse(store.get('radio.recent') || '[]') as Station[]; } catch { /* none kept */ }
+  const seen = new Set<string>();
+  const names: string[] = [];
+  for (const s of [...favs, ...recent]) {
+    const name = (s?.name ?? '').trim();
+    if (name && !seen.has(name.toLowerCase())) { seen.add(name.toLowerCase()); names.push(name); }
+  }
+  const list = names.length ? `Saved stations: ${names.join(', ')}.` : 'No radio stations are saved yet.';
+  return { ok: true, data: `${list} ${playingSay(nowPlaying(), mediaState())}` };
 }
 
 /** radio_stop: pauses the radio that plays, as "stop the radio" does by voice (voice-commands.ts). Says so when no radio is playing. */
@@ -90,6 +105,7 @@ function run(job: Job): Promise<Answer> | Answer {
   if (job.op === 'clock_status' || job.op === 'cancel_timer' || job.op === 'cancel_alarms' || job.op === 'pause_timer' || job.op === 'resume_timer' || job.op === 'adjust_timer' || job.op === 'list_alarms' || job.op === 'switch_off_alarm') return runClock(job.op, job.args || {});
   if (job.op === 'radio') return runRadio(job.args || {});
   if (job.op === 'radio_stop') return runRadioStop();
+  if (job.op === 'radio_saved') return runRadioSaved();
   if (job.op === 'tablet_status') return runStatus();
   if (job.op === 'dnd') return runDnd(job.args || {});
   if (job.op === 'volume') return runVolume(job.args || {});
