@@ -40,3 +40,10 @@ test('radio_saved lists the saved stations and what plays now, with no arguments
   assert.ok(relay.includes('`Saved stations: ${names.join', ));
   assert.ok(relay.includes('playingSay(nowPlaying(), mediaState())'));
 });
+
+test('radio_play with no name does not restart a station that already plays', () => {
+  const start = relay.indexOf('  if (!name) {');
+  const block = relay.slice(start, relay.indexOf("hub:radio-play", start));
+  assert.ok(block.includes('alreadyPlayingSay(nowPlaying(), mediaState())'));
+  assert.ok(block.indexOf('alreadyPlayingSay') < block.length);
+});
