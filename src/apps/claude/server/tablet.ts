@@ -187,7 +187,7 @@ export const tabletServer = createSdkMcpServer({
       { on: z.boolean() },
       async ({ on }) => run('dnd', { on })),
     tool('list_alarms',
-      'List the alarms that are on in the Clock on the ClaudeOS tablet, soonest first, with their times and days. Read-only. It gives the times, not the names.',
+      'List the alarms that are on in the Clock on the ClaudeOS tablet, soonest first, with their times, days and labels (a reminder’s text). Says which ones Claude set. Read-only.',
       {},
       async () => run('list_alarms', {})),
     tool('cancel_alarms',

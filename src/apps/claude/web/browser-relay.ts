@@ -159,10 +159,10 @@ function runClock(op: 'clock_status' | 'cancel_timer' | 'cancel_alarms' | 'pause
     return { ok: true, data: clock.timerLeft() != null && !clock.timerPaused() ? 'The timer is already running.' : 'There’s no paused timer.' };
   }
   if (op === 'list_alarms') {
-    // the alarms that are on, soonest first, as the voice lists them: up to four, then "and N more"; 24-hour times
+    // the alarms that are on, soonest first, with their labels and which ones Claude set: up to MAX_ACTIVE, then "and N more"; 24-hour times
     const all = clock.alarmsOn();
     if (!all.length) return { ok: true, data: 'No alarms are on.' };
-    const parts = all.slice(0, 4).map(a => `${hhmm(a.h, a.m)}${a.days.length ? daysText(a.days) : ` ${a.when}`}`);
+    const parts = all.slice(0, MAX_ACTIVE).map(a => `${hhmm(a.h, a.m)}${a.days.length ? daysText(a.days) : ` ${a.when}`}${a.label ? ` (${a.label})` : ''}${a.claude ? ' (set by Claude)' : ''}`);
     const more = all.length - parts.length;
     const joined = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join('; ')}; and ${parts[parts.length - 1]}`;
     return { ok: true, data: `${all.length} alarm${all.length === 1 ? '' : 's'} on: ${joined}${more ? `, and ${more} more` : ''}.` };
