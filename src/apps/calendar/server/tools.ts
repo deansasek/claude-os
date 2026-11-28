@@ -7,7 +7,7 @@ import { z } from 'zod';
 import type { CalEvent, CalEvents } from '../api.ts';
 import { events, eventsBetween } from './calendar.ts';
 import { cachedConnectorEvents } from './connector.ts';
-import { addLocalEvent, localEventsIfReadable } from './local.ts';
+import { addLocalEvent, deleteLocalEvent, localEventsIfReadable } from './local.ts';
 import { mergeRange, withLocalDays, type RangeAnswer } from './range-merge.ts';
 
 const text = (t: string, isError = false) => ({ content: [{ type: 'text' as const, text: t }], ...(isError ? { isError: true } : {}) });
@@ -132,6 +132,35 @@ export function calendarAddReply(
   return text(`Added “${args.title}” on ${dayFmt.format(new Date(w.start))}${w.allDay ? ', all day' : `, ${hm.format(new Date(w.start))} to ${hm.format(new Date(w.end))}`}.`);
 }
 
+const clock = (ms: number) => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+
+/**
+ * The calendar_remove reply: takes one ClaudeOS event off its date by its title (any case), and by its start when two share it.
+ * Only the ClaudeOS calendar is changed; the ICS calendar is never touched. read and del default to the ClaudeOS calendar.
+ */
+export function calendarRemoveReply(
+  args: { title: string; date: string; start?: string },
+  read: typeof localEventsIfReadable = localEventsIfReadable,
+  del: typeof deleteLocalEvent = deleteLocalEvent,
+) {
+  const w = eventWindow(args.date, undefined, undefined, true);
+  if ('error' in w) return text(w.error, true);
+  const events = read(w.start, w.end);
+  if (!events) return text('The ClaudeOS calendar couldn’t be read just now, so nothing was removed.', true);
+  const want = args.title.trim().toLowerCase();
+  const named = events.filter(e => e.title.trim().toLowerCase() === want);
+  const hits = args.start ? named.filter(e => !e.allDay && clock(e.start) === args.start) : named;
+  const on = dayFmt.format(new Date(w.start));
+  if (!hits.length) {
+    const there = events.map(e => `“${e.title}”`).join(', ');
+    return text(`No event called “${args.title}” is on the ClaudeOS calendar for ${on}.${there ? ` The ClaudeOS events that day are ${there}.` : ' There are no ClaudeOS events that day.'}`, true);
+  }
+  if (hits.length > 1) return text(`More than one “${args.title}” is on ${on}, at ${hits.map(e => clock(e.start)).join(' and ')}. Give the start time to pick one.`, true);
+  const r = del(hits[0].id);
+  if (r.status === 'error') return text(r.error, true);
+  return text(`Removed “${args.title}” from ${on}. Only the ClaudeOS calendar changes; the ICS calendar is not touched.`);
+}
+
 export const calendarServer = createSdkMcpServer({
   name: 'claudeos_calendar',
   version: '1.0.0',
@@ -146,6 +175,16 @@ export const calendarServer = createSdkMcpServer({
         + 'from: the first day as YYYY-MM-DD (the default is today). days: how many days, 1 to 14 (the default is 7).',
       { from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), days: z.number().int().min(1).max(14).optional() },
       (args) => calendarRangeReply(args)),
+    tool('calendar_remove',
+      'Remove an event from the ClaudeOS calendar on the tablet, the events the family added in the Calendar app. It takes the event off that day. '
+        + 'title: the event’s title as it is on the calendar. date as YYYY-MM-DD. start as HH:MM, only when two events on that day share the title. '
+        + 'Use it when the user asks to take something off the calendar. It never changes the ICS calendar.',
+      {
+        title: z.string().min(1).max(80),
+        date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        start: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+      },
+      async (args) => calendarRemoveReply(args)),
     tool('calendar_add',
       'Add an event to the ClaudeOS calendar on the tablet: the events the family adds in the Calendar app (not the ICS calendar). '
         + 'title; date as YYYY-MM-DD; start and end as HH:MM (24-hour), or allDay for a whole day; location is optional. '
