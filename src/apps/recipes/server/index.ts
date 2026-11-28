@@ -109,7 +109,9 @@ export async function pantry(haveText: string, wantText: string): Promise<Pantry
     const [recipe] = mapMeals(f.value, 1);
     if (recipe) list.push({ recipe, matched: top[k].n });
   });
-  return { status: 'ok', recipes: rankPantry(list, p.have, p.want) };
+  // the "have" names TheMealDB does not know (an empty answer for each) are said, not dropped
+  const unmatched = p.have.filter((_, k) => lists[k].status === 'fulfilled' && !(lists[k] as PromiseFulfilledResult<unknown[]>).value.length);
+  return { status: 'ok', recipes: rankPantry(list, p.have, p.want), unmatched };
 }
 
 const app: ServerApp = {
