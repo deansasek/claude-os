@@ -34,3 +34,20 @@ test('a name TheMealDB does not know is said, not dropped', async () => {
   const some = await recipesPantryReply({ have: 'chicken, rice' }, async () => ({ status: 'ok', recipes: [recipe('Rice pudding', ['milk'])], unmatched: ['chicken'] }) as never);
   assert.equal(some.content[0].text, 'Rice pudding: missing milk\n(No recipe in TheMealDB uses “chicken”.)');
 });
+
+test('more than five matching recipes: five are listed and the reply counts the rest', async () => {
+  const seven = Array.from({ length: 7 }, (_, i) => recipe(`Dish ${i + 1}`, []));
+  const r = await recipesPantryReply({ have: 'rice' }, found(seven));
+  const lines = r.content[0].text.split('\n');
+  assert.equal(lines.length, 6);
+  assert.equal(lines[5], 'And 2 more recipes use these ingredients.');
+  const six = await recipesPantryReply({ have: 'rice' }, found([...seven.slice(0, 5), recipe('Dish 6', [])]));
+  assert.equal(six.content[0].text.split('\n').pop(), 'And 1 more recipe uses these ingredients.');
+});
+
+test('exactly five matching recipes: no "more" line', async () => {
+  const five = Array.from({ length: 5 }, (_, i) => recipe(`Dish ${i + 1}`, []));
+  const r = await recipesPantryReply({ have: 'rice' }, found(five));
+  assert.equal(r.content[0].text.split('\n').length, 5);
+  assert.ok(!r.content[0].text.includes('more'));
+});
