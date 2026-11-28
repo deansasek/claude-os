@@ -64,6 +64,7 @@ const BUILT_IN: Record<string, ToolWords> = {
   'mcp__claudeos_tablet__radio_play': { now: 'Play a radio station', past: 'Played a radio station', doing: 'Playing a radio station' },
   'mcp__claudeos_tablet__radio_stop': { now: 'Stop the radio', past: 'Stopped the radio', doing: 'Stopping the radio' },
   'mcp__claudeos_tablet__radio_saved': { now: 'List the saved radio stations', past: 'Listed the saved radio stations', doing: 'Listing the saved radio stations' },
+  'mcp__claudeos_tablet__stopwatch': { now: 'Change the stopwatch', past: 'Changed the stopwatch', doing: 'Changing the stopwatch' },
   // ClaudeOS's family lists (lists/server/tools.ts, the claudeos_lists MCP server); the card's detail is the item's text
   'mcp__claudeos_lists__lists_untick_all': { now: 'Untick everything on a list', past: 'Unticked everything on a list', doing: 'Unticking everything on a list' },
   'mcp__claudeos_lists__lists_suggest': { now: 'Look at what you often buy', past: 'Looked at what you often buy', doing: 'Looking at what you often buy' },
