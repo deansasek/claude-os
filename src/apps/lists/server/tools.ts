@@ -3,7 +3,7 @@
 // They use the same store, and so the same checks and limits, as the tablet's own taps (server/store.ts).
 import { createSdkMcpServer, tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
-import { MAX_LIST_NAME, MAX_TEXT, findList, type FamilyList, type ListsResult } from '../api.ts';
+import { MAX_LIST_NAME, MAX_TEXT, cleanText, findList, type FamilyList, type ListsResult } from '../api.ts';
 import { addItem, clearDone, editItem, findItem, newList, readLists, removeItem, renameList, tickItem, untickAll } from './store.ts';
 import { suggestions } from './history.ts';
 
@@ -66,7 +66,8 @@ export const listsServer = createSdkMcpServer({
       async ({ list, text: t }) => {
         // an item already on the list is not added twice: say so, rather than "Done" (addItem unticks a ticked one)
         const before = readLists();
-        const same = before.ok ? findList(before.lists, list)?.items.find(i => i.text.trim().toLowerCase() === t.trim().toLowerCase()) : undefined;
+        // the same text rule as addItem (cleanText, then an exact match, ignoring case)
+        const same = before.ok ? findList(before.lists, list)?.items.find(i => cleanText(i.text).toLowerCase() === cleanText(t).toLowerCase()) : undefined;
         const r = addItem(list, t);
         if (!r.ok) return text(`${r.error ?? 'That didn’t work.'}${/no list/.test(r.error ?? '') ? ` The lists are: ${names(r)}.` : ''}`, true);
         const l = findList(r.lists, list);
@@ -92,7 +93,9 @@ export const listsServer = createSdkMcpServer({
         if (!before.ok) return text(before.error ?? 'Couldn’t read the lists.', true);
         const l = findList(before.lists, list);
         if (!l) return text(`There’s no list called “${list}”. The lists are: ${before.lists.map(x => x.name).join(', ')}.`, true);
-        const same = id ? l.items.find(i => i.id === id) : l.items.find(i => i.text.trim().toLowerCase() === (t ?? '').trim().toLowerCase());
+        // the item tickItem will change (findItem, the store's own match), so the pre-check and the write agree; no match or several is not "same"
+        const hit = findItem(l, id ? { id } : { text: t });
+        const same = hit && hit !== 'many' ? hit : undefined;
         if (same && (done !== false) === same.done) return text(done !== false ? `“${same.text}” was already ticked off.` : `“${same.text}” was not ticked, so nothing changed.`);
         const r = tickItem(list, id ? { id } : { text: t }, done !== false);
         if (!r.ok) return text(r.error ?? 'That didn’t work.', true);
