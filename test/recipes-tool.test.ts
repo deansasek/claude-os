@@ -16,7 +16,7 @@ test('each recipe comes as its name, its tag and its main ingredients, up to the
     recipe('Vegetable lasagne', 'Italian · Vegetarian', ['Courgette']),
     recipe('Third', 'Other', ['Rice']),
   ]));
-  assert.equal(r.content[0].text, 'Lasagne (Italian · Pasta): Beef, Pasta, Cheese\nVegetable lasagne (Italian · Vegetarian): Courgette');
+  assert.equal(r.content[0].text, 'Lasagne (Italian · Pasta): Beef, Pasta, Cheese\nVegetable lasagne (Italian · Vegetarian): Courgette\nAnd 1 more recipe matches “lasagne”.');
 });
 
 test('no match says so; a failed search says it could not be read', async () => {
@@ -33,4 +33,24 @@ test('the tool is wired into each session, and its approval card has plain words
   const cards = readFileSync(new URL('../src/apps/claude/web/tools.ts', import.meta.url), 'utf8');
   assert.ok(turns.includes('claudeos_recipes: recipesServer'));
   assert.ok(cards.includes("'mcp__claudeos_recipes__recipes_search': { now: 'Search recipes', past: 'Searched recipes', doing: 'Searching recipes' },"));
+});
+
+test('more matches than the count: the reply says how many more match the search', async () => {
+  const seven = Array.from({ length: 7 }, (_, i) => recipe(`Dish ${i + 1}`, '', ['Rice']));
+  const r = await recipesSearchReply({ q: 'rice' }, found(seven));
+  const lines = r.content[0].text.split('\n');
+  assert.equal(lines.length, 6);
+  assert.equal(lines[5], 'And 2 more recipes match “rice”.');
+  const six = await recipesSearchReply({ q: 'rice' }, found([...seven.slice(0, 5), recipe('Dish 6', '', ['Rice'])]));
+  assert.equal(six.content[0].text.split('\n').pop(), 'And 1 more recipe matches “rice”.');
+});
+
+test('no line when the count covers every match, and none for a random-ideas search with no q', async () => {
+  const five = Array.from({ length: 5 }, (_, i) => recipe(`Dish ${i + 1}`, '', ['Rice']));
+  const exact = await recipesSearchReply({ q: 'rice' }, found(five));
+  assert.ok(!exact.content[0].text.includes('more'));
+  const seven = Array.from({ length: 7 }, (_, i) => recipe(`Dish ${i + 1}`, '', ['Rice']));
+  const random = await recipesSearchReply({}, found(seven));
+  assert.equal(random.content[0].text.split('\n').length, 5);
+  assert.ok(!random.content[0].text.includes('match'));
 });

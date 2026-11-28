@@ -15,10 +15,14 @@ export async function recipesSearchReply({ q, count }: { q?: string; count?: num
   if (r.status === 'error') return text('The recipes couldn’t be read just now. Try again in a little while.', true);
   if (!r.recipes.length) return text(`No recipes match “${q ?? ''}”.`, true);
   const n = Math.min(count ?? 5, r.recipes.length);
-  return text(r.recipes.slice(0, n).map(rc => {
+  const rows = r.recipes.slice(0, n).map(rc => {
     const items = rc.ingredients.slice(0, 6).map(i => i.item).join(', ');
     return `${rc.name}${rc.tag ? ` (${rc.tag})` : ''}: ${items || 'no ingredients listed'}`;
-  }).join('\n'));
+  });
+  // the rest are counted, so Claude can say more match (and a bigger count gets them); an empty q gives random ideas, so no line
+  const more = r.recipes.length - n;
+  if (more && q) rows.push(`And ${more} more ${more === 1 ? 'recipe matches' : 'recipes match'} “${q}”.`);
+  return text(rows.join('\n'));
 }
 
 /** The recipes_get reply: one recipe by its name (an exact name first, else the first match), with every ingredient and its numbered method. */
