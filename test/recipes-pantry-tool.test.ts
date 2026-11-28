@@ -26,3 +26,11 @@ test('the tool is wired in and its approval card has plain words', () => {
   assert.ok(tools.includes("tool('recipes_pantry',"));
   assert.ok(cards.includes("'mcp__claudeos_recipes__recipes_pantry': { now: 'Look for recipes with what you have', past: 'Looked for recipes with what you have', doing: 'Looking for recipes with what you have' },"));
 });
+
+test('a name TheMealDB does not know is said, not dropped', async () => {
+  const none = await recipesPantryReply({ have: 'chicken thighs' }, async () => ({ status: 'ok', recipes: [], unmatched: ['chicken thighs'] }) as never);
+  assert.equal(none.isError, true);
+  assert.equal(none.content[0].text, 'No recipe in TheMealDB uses “chicken thighs”.');
+  const some = await recipesPantryReply({ have: 'chicken, rice' }, async () => ({ status: 'ok', recipes: [recipe('Rice pudding', ['milk'])], unmatched: ['chicken'] }) as never);
+  assert.equal(some.content[0].text, 'Rice pudding: missing milk\n(No recipe in TheMealDB uses “chicken”.)');
+});

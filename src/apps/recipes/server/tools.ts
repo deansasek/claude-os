@@ -40,8 +40,10 @@ export async function recipesPantryReply({ have, want }: { have: string; want?: 
   let r;
   try { r = await read(have, want ?? ''); } catch { return text('The recipes couldn’t be read just now. Try again in a little while.', true); }
   if (r.status === 'error') return text(r.error, true);
-  if (!r.recipes.length) return text('No recipes use those ingredients.', true);
-  return text(r.recipes.slice(0, 5).map(rc => `${rc.name}: ${rc.missing.length ? `missing ${rc.missing.join(', ')}` : 'you have everything'}`).join('\n'));
+  const unknown = r.unmatched ?? [];
+  const unknownSay = unknown.length ? `No recipe in TheMealDB uses ${unknown.map(x => `“${x}”`).join(', ')}.` : '';
+  if (!r.recipes.length) return text(unknownSay || 'No recipes use those ingredients.', true);
+  return text(r.recipes.slice(0, 5).map(rc => `${rc.name}: ${rc.missing.length ? `missing ${rc.missing.join(', ')}` : 'you have everything'}`).join('\n') + (unknownSay ? `\n(${unknownSay})` : ''));
 }
 
 export const recipesServer = createSdkMcpServer({
