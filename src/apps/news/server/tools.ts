@@ -5,7 +5,7 @@
 import { createSdkMcpServer, tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import { newsFeed } from './news.ts';
-import { topicsView } from './topics.ts';
+import { setTopic, topicsView } from './topics.ts';
 
 const text = (t: string, isError = false) => ({ content: [{ type: 'text' as const, text: t }], ...(isError ? { isError: true } : {}) });
 
@@ -32,6 +32,21 @@ export function newsTopicsReply(read: () => { topics: { name: string; on: boolea
   return text(r.topics.map(t => `${t.name}: ${t.on ? 'on' : 'off'}`).join('\n'));
 }
 
+/** The news_set_topic reply: one topic switched on or off, by its name or id (the same save as Settings). view and set default to the topics and the save. */
+export function newsSetTopicReply(
+  { topic, on }: { topic: string; on: boolean },
+  view: () => { topics: { id: string; name: string; on: boolean }[] } = () => topicsView(),
+  set: (body: unknown) => { ok: boolean; error?: string } = (b) => setTopic(b),
+) {
+  const v = view();
+  const want = topic.trim().toLowerCase();
+  const hit = v.topics.find(t => t.id.toLowerCase() === want || t.name.trim().toLowerCase() === want);
+  if (!hit) return text(`There’s no News topic called “${topic}”. The topics are: ${v.topics.map(t => t.name).join(', ')}.`, true);
+  const r = set({ id: hit.id, on });
+  if (!r.ok) return text(r.error === 'save_failed' ? 'The News topics couldn’t be saved just now. Try again in a little while.' : 'That didn’t work.', true);
+  return text(`${hit.name} is ${on ? 'on' : 'off'}.`);
+}
+
 export const newsServer = createSdkMcpServer({
   name: 'claudeos_news',
   version: '1.0.0',
@@ -41,6 +56,11 @@ export const newsServer = createSdkMcpServer({
         + 'each with its source. Read-only. count: how many, 1 to 10 (the default is 5).',
       { count: z.number().int().min(1).max(10).optional() },
       (args) => newsHeadlines(args)),
+    tool('news_set_topic',
+      'Switch one News topic on or off on the ClaudeOS tablet (a news source the family reads), e.g. BBC technology. '
+        + 'topic: its name or id, as news_topics gives it. on: true to switch it on, false to switch it off. Use it when the user asks to turn a news topic on or off.',
+      { topic: z.string().min(1).max(80), on: z.boolean() },
+      async ({ topic, on }) => newsSetTopicReply({ topic, on })),
     tool('news_topics',
       'List the News topics on the ClaudeOS tablet (the news sources the family can switch on or off in Settings), each with whether it is on. '
         + 'Read-only. Use it when there are no headlines, to say which topics are switched off.',
