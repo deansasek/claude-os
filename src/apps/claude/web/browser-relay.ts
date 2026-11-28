@@ -20,7 +20,7 @@ import { articleFor, daysText, sayDuration } from '../../../core/web/voice-parse
 import { call } from './sessions/pin.ts';
 import { cur, getControl } from '../../browser/web/state.ts';
 
-type Op = 'read' | 'click' | 'type' | 'screenshot' | 'open' | 'back' | 'timer' | 'alarm' | 'reminder' | 'notify' | 'routine' | 'clock_status' | 'cancel_timer' | 'cancel_alarms' | 'tablet_status' | 'dnd' | 'pause_timer' | 'resume_timer' | 'adjust_timer' | 'list_alarms' | 'volume' | 'theme' | 'switch_off_alarm' | 'radio' | 'radio_stop' | 'radio_saved' | 'stopwatch';
+type Op = 'read' | 'click' | 'type' | 'screenshot' | 'open' | 'back' | 'timer' | 'alarm' | 'reminder' | 'notify' | 'routine' | 'clock_status' | 'cancel_timer' | 'cancel_alarms' | 'tablet_status' | 'dnd' | 'pause_timer' | 'resume_timer' | 'adjust_timer' | 'list_alarms' | 'volume' | 'theme' | 'switch_off_alarm' | 'radio' | 'radio_stop' | 'radio_saved' | 'stopwatch' | 'switch_on_alarm';
 interface Job { id: string; op: Op; ref?: string; text?: string; args?: Record<string, unknown> }
 interface NextReply { ok: boolean; job?: Job | null; error?: string }
 type Answer = { ok: boolean; data: string };
@@ -122,7 +122,7 @@ function runRadio(a: Record<string, unknown>): Answer {
 
 function run(job: Job): Promise<Answer> | Answer {
   if (job.op === 'routine') return runRoutine(job.args || {});
-  if (job.op === 'clock_status' || job.op === 'cancel_timer' || job.op === 'cancel_alarms' || job.op === 'pause_timer' || job.op === 'resume_timer' || job.op === 'adjust_timer' || job.op === 'list_alarms' || job.op === 'switch_off_alarm') return runClock(job.op, job.args || {});
+  if (job.op === 'clock_status' || job.op === 'cancel_timer' || job.op === 'cancel_alarms' || job.op === 'pause_timer' || job.op === 'resume_timer' || job.op === 'adjust_timer' || job.op === 'list_alarms' || job.op === 'switch_off_alarm' || job.op === 'switch_on_alarm') return runClock(job.op, job.args || {});
   if (job.op === 'radio') return runRadio(job.args || {});
   if (job.op === 'radio_stop') return runRadioStop();
   if (job.op === 'radio_saved') return runRadioSaved();
@@ -192,7 +192,7 @@ function runDnd(a: Record<string, unknown>): Answer {
 }
 
 /** The Clock's status and cancels for Claude: the Clock's own state, read or changed here on the tablet. */
-function runClock(op: 'clock_status' | 'cancel_timer' | 'cancel_alarms' | 'pause_timer' | 'resume_timer' | 'adjust_timer' | 'list_alarms' | 'switch_off_alarm', args: Record<string, unknown> = {}): Answer {
+function runClock(op: 'clock_status' | 'cancel_timer' | 'cancel_alarms' | 'pause_timer' | 'resume_timer' | 'adjust_timer' | 'list_alarms' | 'switch_off_alarm' | 'switch_on_alarm', args: Record<string, unknown> = {}): Answer {
   const clock = getClock();
   if (!clock) return { ok: false, data: 'The tablet’s Clock isn’t ready. Try again in a moment.' };
   if (op === 'cancel_timer') {
@@ -255,6 +255,11 @@ function runClock(op: 'clock_status' | 'cancel_timer' | 'cancel_alarms' | 'pause
     const h = Number(args.h), m = Number(args.m);
     const n = clock.switchOffAlarm(h, m);
     return { ok: true, data: n === 0 ? `You don’t have an alarm at ${hhmm(h, m)}.` : n === 1 ? `Switched off your ${hhmm(h, m)} alarm.` : `Switched off ${n} alarms at ${hhmm(h, m)}.` };
+  }
+  if (op === 'switch_on_alarm') {
+    const h = Number(args.h), m = Number(args.m);
+    const n = clock.switchOnAlarm(h, m);
+    return { ok: true, data: n === 0 ? `You don’t have an alarm at ${hhmm(h, m)}.` : `Switched on your ${hhmm(h, m)} alarm.` };
   }
   if (op === 'cancel_alarms') {
     const n = clock.cancelClaudeAlarms();

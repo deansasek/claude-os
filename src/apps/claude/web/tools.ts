@@ -61,6 +61,7 @@ const BUILT_IN: Record<string, ToolWords> = {
   'mcp__claudeos_tablet__set_volume': { now: 'Change the volume', past: 'Changed the volume', doing: 'Changing the volume' },
   'mcp__claudeos_tablet__cancel_alarms': { now: 'Switch off Claude’s alarms', past: 'Switched off Claude’s alarms', doing: 'Switching off alarms' },
   'mcp__claudeos_tablet__switch_off_alarm': { now: 'Switch off an alarm', past: 'Switched off an alarm', doing: 'Switching off an alarm' },
+  'mcp__claudeos_tablet__switch_on_alarm': { now: 'Switch on an alarm', past: 'Switched on an alarm', doing: 'Switching on an alarm' },
   'mcp__claudeos_tablet__radio_play': { now: 'Play a radio station', past: 'Played a radio station', doing: 'Playing a radio station' },
   'mcp__claudeos_tablet__radio_stop': { now: 'Stop the radio', past: 'Stopped the radio', doing: 'Stopping the radio' },
   'mcp__claudeos_tablet__radio_saved': { now: 'List the saved radio stations', past: 'Listed the saved radio stations', doing: 'Listing the saved radio stations' },
