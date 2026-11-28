@@ -17,7 +17,10 @@ export async function radioSearchReply({ q, count }: { q: string; count?: number
   const n = Math.min(count ?? 5, r.stations.length);
   const rows = r.stations.slice(0, n).map(s => {
     const codec = s.codec ? (s.bitrate ? `${s.codec} ${s.bitrate} kbps` : s.codec) : '';
-    const facts = [s.country, codec, ...(s.tags ?? []).slice(0, 3)].filter(Boolean).join(', ');
+    const tags = s.tags ?? [];
+    // three tags at most; the rest are counted, so the reply does not make a station look to have only those three
+    const tagCut = tags.length - 3;
+    const facts = [s.country, codec, ...tags.slice(0, 3), ...(tagCut > 0 ? [`and ${tagCut} more ${tagCut === 1 ? 'tag' : 'tags'}`] : [])].filter(Boolean).join(', ');
     return facts ? `${s.name} (${facts})` : s.name;
   });
   // the stations past the count are counted; when the directory answer hit its limit, the count is a floor ("at least")
