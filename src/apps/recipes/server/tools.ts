@@ -43,7 +43,12 @@ export async function recipesPantryReply({ have, want }: { have: string; want?: 
   const unknown = r.unmatched ?? [];
   const unknownSay = unknown.length ? `No recipe in TheMealDB uses ${unknown.map(x => `“${x}”`).join(', ')}.` : '';
   if (!r.recipes.length) return text(unknownSay || 'No recipes use those ingredients.', true);
-  return text(r.recipes.slice(0, 5).map(rc => `${rc.name}: ${rc.missing.length ? `missing ${rc.missing.join(', ')}` : 'you have everything'}`).join('\n') + (unknownSay ? `\n(${unknownSay})` : ''));
+  // five at most; the rest are counted, so Claude can say more match (not cut without a word)
+  const shown = r.recipes.slice(0, 5);
+  const more = r.recipes.length - shown.length;
+  const lines = shown.map(rc => `${rc.name}: ${rc.missing.length ? `missing ${rc.missing.join(', ')}` : 'you have everything'}`);
+  if (more) lines.push(`And ${more} more ${more === 1 ? 'recipe uses' : 'recipes use'} these ingredients.`);
+  return text(lines.join('\n') + (unknownSay ? `\n(${unknownSay})` : ''));
 }
 
 export const recipesServer = createSdkMcpServer({
