@@ -24,14 +24,14 @@ test('a night with no dinner gets a new all-day dinner for that day', () => {
   const f = fakes();
   const r = mealsPlanReply({ day: 'Thursday', dinner: 'lasagne' }, now, f.read, f.add as never, f.update as never);
   assert.equal(r.isError, undefined);
-  assert.equal(r.content[0].text, 'Planned Thursday’s dinner: lasagne.');
+  assert.equal(r.content[0].text, 'Planned Thursday 26 November’s dinner: lasagne.');
   assert.deepEqual(f.calls, [{ op: 'add', input: { title: dinnerTitle('lasagne'), start: thu.start, end: thu.end, allDay: true } }]);
 });
 
 test('a night with a dinner already set changes that dinner, not a second one', () => {
   const f = fakes([{ id: 'd1', title: dinnerTitle('Tacos'), start: thu.start }]);
   const r = mealsPlanReply({ day: 'thursday', dinner: 'Curry' }, now, f.read, f.add as never, f.update as never);
-  assert.equal(r.content[0].text, 'Changed Thursday’s dinner: Curry.');
+  assert.equal(r.content[0].text, 'Changed Thursday 26 November’s dinner: Curry.');
   assert.deepEqual(f.calls, [{ op: 'update', input: { id: 'd1', title: dinnerTitle('Curry') } }]);
 });
 

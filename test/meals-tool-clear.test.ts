@@ -17,7 +17,7 @@ test('removing by weekday takes off that night’s dinner and says which', () =>
   const r = mealsClearReply({ day: 'Thursday' }, now, () => [dinnerOn(thu, 'd1', 'lasagne')] as never, (id: unknown) => { removed = String(id); return ok; });
   assert.equal(removed, 'd1');
   assert.equal(r.isError, undefined);
-  assert.equal(r.content[0].text, 'Removed Thursday’s dinner: lasagne.');
+  assert.equal(r.content[0].text, 'Removed Thursday 26 November’s dinner: lasagne.');
 });
 
 test('removing by a date in next week takes off that night’s dinner', () => {
@@ -25,7 +25,7 @@ test('removing by a date in next week takes off that night’s dinner', () => {
   const nextWeekThu = { start: new Date(2026, 11, 3).getTime(), end: new Date(2026, 11, 4).getTime() };
   const r = mealsClearReply({ day: '2026-12-03' }, now, () => [dinnerOn(nextWeekThu, 'n1', 'soup')] as never, (id: unknown) => { removed = String(id); return ok; });
   assert.equal(removed, 'n1');
-  assert.match(r.content[0].text, /^Removed Thursday’s dinner: soup\.$/);
+  assert.match(r.content[0].text, /^Removed Thursday 3 December’s dinner: soup\.$/);
 });
 
 test('a night with no dinner says so, and nothing is removed', () => {
@@ -33,7 +33,7 @@ test('a night with no dinner says so, and nothing is removed', () => {
   const r = mealsClearReply({ day: 'Thursday' }, now, () => [] as never, () => { called = true; return ok; });
   assert.equal(called, false);
   assert.equal(r.isError, undefined);
-  assert.equal(r.content[0].text, 'No dinner is planned for Thursday, so nothing was removed.');
+  assert.equal(r.content[0].text, 'No dinner is planned for Thursday 26 November, so nothing was removed.');
 });
 
 test('a day outside the week, an unreadable calendar and a failed delete are errors', () => {
