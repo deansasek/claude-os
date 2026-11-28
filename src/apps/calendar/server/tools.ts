@@ -154,6 +154,8 @@ export function calendarRemoveReply(
   // "all day" picks the all-day event; a start time picks the timed one; with neither, a name shared by several is asked about
   const hits = args.start === 'all day' ? named.filter(e => e.allDay) : args.start ? named.filter(e => !e.allDay && clock(e.start) === args.start) : named;
   const on = dayFmt.format(new Date(w.start));
+  // the title is there, but not at the start given: the reply names its real time, so Claude can ask again with it
+  if (!hits.length && named.length) return text(`“${args.title}” is on ${on} ${named.map(e => e.allDay ? 'all day' : `at ${clock(e.start)}`).join(' and ')}, not ${args.start}. Ask again with that start.`, true);
   if (!hits.length) {
     const there = events.map(e => `“${e.title}”`).join(', ');
     return text(`No event called “${args.title}” is on the ClaudeOS calendar for ${on}.${there ? ` The ClaudeOS events that day are ${there}.` : ' There are no ClaudeOS events that day.'}`, true);
@@ -182,6 +184,8 @@ export function calendarEditReply(
   // "all day" picks the all-day event; a start time picks the timed one; with neither, a name shared by several is asked about
   const hits = args.start === 'all day' ? named.filter(e => e.allDay) : args.start ? named.filter(e => !e.allDay && clock(e.start) === args.start) : named;
   const on = dayFmt.format(new Date(w.start));
+  // the title is there, but not at the start given: the reply names its real time, so Claude can ask again with it
+  if (!hits.length && named.length) return text(`“${args.title}” is on ${on} ${named.map(e => e.allDay ? 'all day' : `at ${clock(e.start)}`).join(' and ')}, not ${args.start}. Ask again with that start.`, true);
   if (!hits.length) {
     const there = events.map(e => `“${e.title}”`).join(', ');
     return text(`No event called “${args.title}” is on the ClaudeOS calendar for ${on}.${there ? ` The ClaudeOS events that day are ${there}.` : ' There are no ClaudeOS events that day.'}`, true);
