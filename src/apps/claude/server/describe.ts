@@ -25,6 +25,7 @@ function plainDetail(tool: string, i: Record<string, any>): string | null {
   if (n === 'ha_activate_scene' && typeof i.scene === 'string') return i.scene;
   // the night and the dish, so the approval shows what goes on the plan: "Thursday: lasagne"
   if (n === 'meals_plan' && typeof i.day === 'string' && typeof i.dinner === 'string') return `${i.day}: ${i.dinner}`;
+  if (n === 'meals_clear' && typeof i.day === 'string') return i.day;
   if (n === 'calendar_add' && typeof i.title === 'string' && typeof i.date === 'string') return `${i.title}, ${i.date}${typeof i.start === 'string' ? ` at ${i.start}` : ' (all day)'}`;
   // the write tools: what will change, so the card says it (on or off, the level, the list, the new name, the minutes)
   if (n === 'set_dnd' && typeof i.on === 'boolean') return i.on ? 'on' : 'off';
