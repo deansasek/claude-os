@@ -33,6 +33,7 @@ function plainDetail(tool: string, i: Record<string, any>): string | null {
   // the write tools: what will change, so the card says it (on or off, the level, the list, the new name, the minutes)
   if (n === 'set_dnd' && typeof i.on === 'boolean') return i.on ? 'on' : 'off';
   if (n === 'set_volume' && (typeof i.level === 'number' || typeof i.action === 'string')) return typeof i.level === 'number' ? `to ${i.level}` : `${i.action}`;
+  if (n === 'set_brightness' && (typeof i.level === 'number' || typeof i.action === 'string')) return typeof i.level === 'number' ? `to ${i.level}` : `${i.action}`;
   if (n === 'set_theme' && typeof i.mode === 'string') return i.mode;
   if (n === 'adjust_timer' && typeof i.minutes === 'number') return `${i.minutes > 0 ? '+' : ''}${i.minutes} minutes${typeof i.label === 'string' && i.label ? ` (${i.label})` : ''}`;
   if ((n === 'pause_timer' || n === 'resume_timer' || n === 'cancel_timer') && typeof i.label === 'string' && i.label) return i.label;

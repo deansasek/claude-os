@@ -13,14 +13,14 @@ import { alreadyPlayingSay, isSameStation, matchStation, playingSay, radioStopHe
 import type { Station } from '../../../apps/radio/api.ts';
 import { batterySay } from '../../../core/web/voice-battery.ts';
 import { wifiSay } from '../../../core/web/voice-wifi.ts';
-import { notify, prefs, quietNow } from '../../../core/web/system.ts';
+import { autoBrightness, notify, prefs, quietNow } from '../../../core/web/system.ts';
 import { setThemeMode, themeMode, type ThemeMode } from '../../../core/web/theme.ts';
 import { getClock, getRoutines } from '../../../core/web/voice-commands.ts';
 import { articleFor, daysText, sayDuration } from '../../../core/web/voice-parse.ts';
 import { call } from './sessions/pin.ts';
 import { cur, getControl } from '../../browser/web/state.ts';
 
-type Op = 'read' | 'click' | 'type' | 'screenshot' | 'open' | 'back' | 'timer' | 'alarm' | 'reminder' | 'notify' | 'routine' | 'clock_status' | 'cancel_timer' | 'cancel_alarms' | 'tablet_status' | 'dnd' | 'pause_timer' | 'resume_timer' | 'adjust_timer' | 'list_alarms' | 'volume' | 'theme' | 'switch_off_alarm' | 'radio' | 'radio_stop' | 'radio_saved' | 'stopwatch' | 'switch_on_alarm';
+type Op = 'read' | 'click' | 'type' | 'screenshot' | 'open' | 'back' | 'timer' | 'alarm' | 'reminder' | 'notify' | 'routine' | 'clock_status' | 'cancel_timer' | 'cancel_alarms' | 'tablet_status' | 'dnd' | 'pause_timer' | 'resume_timer' | 'adjust_timer' | 'list_alarms' | 'volume' | 'theme' | 'switch_off_alarm' | 'radio' | 'radio_stop' | 'radio_saved' | 'stopwatch' | 'switch_on_alarm' | 'brightness';
 interface Job { id: string; op: Op; ref?: string; text?: string; args?: Record<string, unknown> }
 interface NextReply { ok: boolean; job?: Job | null; error?: string }
 type Answer = { ok: boolean; data: string };
@@ -130,6 +130,7 @@ function run(job: Job): Promise<Answer> | Answer {
   if (job.op === 'tablet_status') return runStatus();
   if (job.op === 'dnd') return runDnd(job.args || {});
   if (job.op === 'volume') return runVolume(job.args || {});
+  if (job.op === 'brightness') return runBrightness(job.args || {});
   if (job.op === 'theme') return runTheme(job.args || {});
   if (job.op === 'timer' || job.op === 'alarm' || job.op === 'reminder' || job.op === 'notify') return runTablet(job.op, job.args || {});
   return runBrowser(job);
@@ -181,6 +182,21 @@ function runVolume(a: Record<string, unknown>): Answer {
   if (action === 'up') return { ok: true, data: v >= 1 ? 'That’s as loud as it goes.' : 'Louder.' };
   if (action === 'down') return { ok: true, data: 'Quieter.' };
   return { ok: true, data: `Volume ${Math.round(v * 100)} percent.` };
+}
+
+/** The screen's brightness for Claude: the same words and 5 percent floor as the voice (voice-commands.ts brightness). */
+function runBrightness(a: Record<string, unknown>): Answer {
+  // with Android's auto-brightness on, the backlight is Android's to set: say so, and change nothing
+  if (autoBrightness.on) return { ok: true, data: 'Auto-brightness is on, so the screen sets its own brightness.' };
+  const cur = prefs.brightness;
+  const hasLevel = typeof a.level === 'number', action = str(a.action);
+  if (!hasLevel && !action) return { ok: true, data: `The brightness is at ${Math.round(cur * 100)} percent.` };
+  const clamp = (x: number) => Math.max(0.05, Math.min(1, x));
+  const v = hasLevel ? clamp(num(a.level) / 100) : action === 'up' ? clamp(cur + .25) : clamp(cur - .25);
+  prefs.brightness = v;
+  if (action === 'up') return { ok: true, data: v >= 1 ? 'That’s as bright as it goes.' : 'Brighter.' };
+  if (action === 'down') return { ok: true, data: v <= .05 ? 'That’s as dim as it goes.' : 'Dimmer.' };
+  return { ok: true, data: `Brightness ${Math.round(v * 100)} percent.` };
 }
 
 /** Do Not Disturb for Claude: the same flag the Control Center tile and the voice set (prefs.dnd). Checked on the server; checked again here. */

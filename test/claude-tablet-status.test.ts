@@ -12,7 +12,7 @@ const cards = read('web/tools.ts');
 test('tablet_status is a read-only tool, passed to the tablet with no arguments', () => {
   assert.ok(tablet.includes("tool('tablet_status',"));
   assert.ok(tablet.includes("if (op === 'clock_status' || op === 'cancel_alarms' || op === 'tablet_status' || op === 'list_alarms' || op === 'radio_stop' || op === 'radio_saved') return { ok: true, op, args: {} };"));
-  assert.ok(read('server/browser.ts').includes("| 'tablet_status' | 'dnd' | 'pause_timer' | 'resume_timer' | 'adjust_timer' | 'list_alarms' | 'volume' | 'theme' | 'switch_off_alarm' | 'radio' | 'radio_stop' | 'radio_saved' | 'stopwatch' | 'switch_on_alarm';"));
+  assert.ok(read('server/browser.ts').includes("| 'tablet_status' | 'dnd' | 'pause_timer' | 'resume_timer' | 'adjust_timer' | 'list_alarms' | 'volume' | 'theme' | 'switch_off_alarm' | 'radio' | 'radio_stop' | 'radio_saved' | 'stopwatch' | 'switch_on_alarm' | 'brightness';"));
 });
 
 test('the tablet answers with the battery and Wi-Fi words the voice uses', () => {
@@ -35,7 +35,7 @@ test('tablet_status also says whether Do Not Disturb is on, read from prefs.dnd'
 test('tablet_status says quiet hours are on now, with Do Not Disturb off, as they mute chimes and speech', () => {
   const relay = read('web/browser-relay.ts');
   assert.ok(relay.includes("const quietSay = !prefs.dnd && quietNow() ? 'Quiet hours are on now, so chimes and speech are muted. ' : '';"));
-  assert.ok(relay.includes("import { notify, prefs, quietNow } from '../../../core/web/system.ts';"));
+  assert.ok(relay.includes("import { autoBrightness, notify, prefs, quietNow } from '../../../core/web/system.ts';"));
 });
 
 test('a failed status read says the tablet status, not only battery or Wi-Fi', () => {
