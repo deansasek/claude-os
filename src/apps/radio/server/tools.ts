@@ -15,11 +15,15 @@ export async function radioSearchReply({ q, count }: { q: string; count?: number
   if (r.status === 'error') return text('The radio stations couldn’t be read just now. Try again in a little while.', true);
   if (!r.stations.length) return text(`No radio stations match “${q}”.`, true);
   const n = Math.min(count ?? 5, r.stations.length);
-  return text(r.stations.slice(0, n).map(s => {
+  const rows = r.stations.slice(0, n).map(s => {
     const codec = s.codec ? (s.bitrate ? `${s.codec} ${s.bitrate} kbps` : s.codec) : '';
     const facts = [s.country, codec, ...(s.tags ?? []).slice(0, 3)].filter(Boolean).join(', ');
     return facts ? `${s.name} (${facts})` : s.name;
-  }).join('\n'));
+  });
+  // the stations past the count are counted; when the directory answer hit its limit, the count is a floor ("at least")
+  const more = r.stations.length - n;
+  if (more) rows.push(`And ${r.capped ? 'at least ' : ''}${more} more ${more === 1 ? 'station matches' : 'stations match'}.`);
+  return text(rows.join('\n'));
 }
 
 export const radioServer = createSdkMcpServer({

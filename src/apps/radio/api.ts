@@ -13,7 +13,7 @@ export interface Station {
 }
 
 export type StationsResult =
-  | { status: 'ok'; stations: Station[] }
+  | { status: 'ok'; stations: Station[]; capped?: boolean }
   | { status: 'error'; stations: Station[]; error: string };
 
 /** One genre, country or language in the directory. code is the country's ISO code (empty for the others). */

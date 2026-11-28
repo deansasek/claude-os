@@ -13,7 +13,7 @@ test('each station comes with its country, codec, bitrate and tags, up to the co
     station('Late Night', { codec: '', bitrate: 0, country: 'Germany' }),
     station('Third'),
   ]));
-  assert.equal(r.content[0].text, 'Smooth FM (Canada, MP3 128 kbps, jazz, smooth jazz, easy)\nLate Night (Germany)');
+  assert.equal(r.content[0].text, 'Smooth FM (Canada, MP3 128 kbps, jazz, smooth jazz, easy)\nLate Night (Germany)\nAnd 1 more station matches.');
 });
 
 test('no match says so, and a failed search says it could not be read', async () => {
@@ -32,4 +32,20 @@ test('the tool is wired into each session, and its approval card has plain words
   assert.ok(tools.includes("tool('radio_search',"));
   assert.ok(turns.includes('claudeos_radio: radioServer'));
   assert.ok(cards.includes("'mcp__claudeos_radio__radio_search': { now: 'Search radio stations', past: 'Searched radio stations', doing: 'Searching radio stations' },"));
+});
+
+test('more stations than the count: the reply says how many more match, "at least" when the directory answer was capped', async () => {
+  const seven = Array.from({ length: 7 }, (_, i) => station(`Station ${i + 1}`));
+  const r = await radioSearchReply({ q: 'jazz' }, found(seven));
+  assert.equal(r.content[0].text.split('\n').pop(), 'And 2 more stations match.');
+  const six = await radioSearchReply({ q: 'jazz' }, found(seven.slice(0, 6)));
+  assert.equal(six.content[0].text.split('\n').pop(), 'And 1 more station matches.');
+  const capped = await radioSearchReply({ q: 'jazz' }, async () => ({ status: 'ok', stations: seven.slice(0, 6), capped: true }) as never);
+  assert.equal(capped.content[0].text.split('\n').pop(), 'And at least 1 more station matches.');
+});
+
+test('a count that covers every station gives no more line', async () => {
+  const five = Array.from({ length: 5 }, (_, i) => station(`Station ${i + 1}`));
+  const r = await radioSearchReply({ q: 'jazz' }, found(five));
+  assert.ok(!r.content[0].text.includes('more'));
 });
