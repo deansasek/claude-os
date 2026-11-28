@@ -446,7 +446,9 @@ export async function activateScene(ref: string, by: Caller = 'claude'): Promise
     s = hits[0];
   }
   if (!s) {
-    const names = r.rows.map(x => `${x.name} (${x.entity_id})`).slice(0, 30).join(', ');
+    // the first 30 names; the rest are counted, so the reply does not make the list look whole
+    const all = r.rows.map(x => `${x.name} (${x.entity_id})`);
+    const names = all.slice(0, 30).join(', ') + (all.length > 30 ? `, and ${all.length - 30} more` : '');
     return { ok: false, error: `There is no scene ${id || `called “${ref}”`}${r.demo ? ' in the demo house' : ''}. ${names ? `Scenes: ${names}.` : 'Home Assistant reported no scenes.'}` };
   }
   // the same rule for everyone: a scene may set locks or covers, so only one the user put on Home may be activated
