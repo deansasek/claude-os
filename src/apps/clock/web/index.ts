@@ -1237,15 +1237,17 @@ const clockApi: ClockApi = {
     return n;
   },
   /** Switch on the alarms at one time that are off. They keep their days. Returns how many are at that time. */
+  /** Switch on the alarms at one time that are off (they keep their days). Returns -1 when there is no alarm at that time,
+   *  else how many it turned on: 0 when they were all on already (or snoozing), which is not re-armed. */
   switchOnAlarm(h: number, m: number): number {
-    let n = 0;
+    let found = 0, turned = 0;
     for (const a of alarms) {
       if (a.h !== h || a.m !== m) continue;
-      n++;
-      if (!a.on) { a.on = true; a.snooze = null; arm(a); }
+      found++;
+      if (!a.on && !a.snooze) { a.on = true; arm(a); turned++; }
     }
-    if (n) { saveAlarms(); renderAlarms(); renderNextPill(); }
-    return n;
+    if (turned) { saveAlarms(); renderAlarms(); renderNextPill(); }
+    return found ? turned : -1;
   },
   /** Switch every alarm off (they stay in the list). Returns how many were on. */
   alarmsOff(): number {
