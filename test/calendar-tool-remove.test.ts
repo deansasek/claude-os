@@ -54,3 +54,17 @@ test('the tool is wired in, and its approval card and detail have plain words', 
   assert.ok(cards.includes("'mcp__claudeos_calendar__calendar_remove': { now: 'Remove from your calendar', past: 'Removed from your calendar', doing: 'Removing from your calendar' },"));
   assert.ok(describe.includes("if (n === 'calendar_remove' && typeof i.title === 'string' && typeof i.date === 'string') return `${i.title}, ${i.date}`;"));
 });
+
+test('an all-day and a timed event with the same title: "all day" removes the all-day one, a start time the timed one', () => {
+  const allDay = { id: 'x', title: 'Dentist', start: new Date(2026, 11, 3).getTime(), end: new Date(2026, 11, 4).getTime(), allDay: true, calendar: 'claudeos' };
+  const evs = [allDay, ev('y', 'Dentist', 9)];
+  const removed: string[] = [];
+  const del = (id: unknown) => { removed.push(String(id)); return { status: 'ok' } as never; };
+  calendarRemoveReply({ title: 'Dentist', date: '2026-12-03', start: 'all day' }, () => evs as never, del);
+  calendarRemoveReply({ title: 'Dentist', date: '2026-12-03', start: '09:00' }, () => evs as never, del);
+  assert.deepEqual(removed, ['x', 'y']);
+  const none = calendarRemoveReply({ title: 'Dentist', date: '2026-12-03' }, () => evs as never, del);
+  assert.equal(none.isError, true);
+  assert.match(none.content[0].text, /all day and 09:00/);
+  assert.equal(removed.length, 2);
+});
