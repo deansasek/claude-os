@@ -70,9 +70,11 @@ export async function calendarRangeReply(
   const n = days ?? 7;
   const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + n);
   const localEvents = local(start.getTime(), end.getTime());
-  const r = mergeRange(await read(start.getTime(), end.getTime()), localEvents ?? [], null);
+  // the raw read says whether the ICS calendar failed: then its events are not in the reply, and the reply says so
+  const rawRead = await read(start.getTime(), end.getTime());
+  const r = mergeRange(rawRead, localEvents ?? [], null);
   // the notes say when an answer may be out of date, or when the ClaudeOS calendar could not be read: they go on every reply, empty or not
-  const notes = [r.stale ? 'The calendar couldn’t be read just now, so this may be a little out of date.' : '', localEvents === null ? 'The ClaudeOS calendar couldn’t be read just now, so its events are not included.' : ''].filter(Boolean);
+  const notes = [rawRead.status === 'error' ? 'The ICS calendar couldn’t be read just now, so its events are not included.' : (r.stale ? 'The calendar may be a little out of date.' : ''), localEvents === null ? 'The ClaudeOS calendar couldn’t be read just now, so its events are not included.' : ''].filter(Boolean);
   const noteText = notes.length ? `\n(${notes.join(' ')})` : '';
   // no ICS calendar and no ClaudeOS events we could read: say that, not that no calendar is set up
   if (r.status === 'not_set') return localEvents === null ? text('The ClaudeOS calendar couldn’t be read just now, so there is nothing to show.', true) : text(NOT_SET);
