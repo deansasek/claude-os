@@ -13,5 +13,5 @@ export type IngredientsResult =
 
 /** The recipes that use the "have" names, ranked (web/pantry.ts). */
 export type PantryResult =
-  | { status: 'ok'; recipes: PantryRecipe[] }
+  | { status: 'ok'; recipes: PantryRecipe[]; unmatched?: string[] }   // unmatched: the "have" names TheMealDB does not know
   | { status: 'error'; recipes: PantryRecipe[]; error: string };
