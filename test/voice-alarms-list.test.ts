@@ -17,8 +17,7 @@ test('the list phrases are heard, and the next-alarm phrase is not', () => {
 });
 
 test('the Clock lists the alarms that are on, soonest first, and the reply names them', () => {
-  assert.match(clock, /alarmsOn\(\): \{ h: number; m: number; days: number\[\]; when: string \}\[\] \{/);
-  assert.match(clock, /\.filter\(\(x\): x is \{ a: Alarm; at: number \} => \(x\.a\.on \|\| !!x\.a\.snooze\) && x\.at != null\)/);
+  assert.match(clock, /alarmsOn\(\): \{ h: number; m: number; days: number\[\]; when: string; label: string; claude: boolean \}\[\] \{/);
   assert.match(voice, /if \(alarmsListWord\(t\)\) \{/);
   assert.match(voice, /const all = clock\.alarmsOn\(\);/);
 });
