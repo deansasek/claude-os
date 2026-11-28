@@ -1222,6 +1222,13 @@ const clockApi: ClockApi = {
     if (n) { saveAlarms(); renderAlarms(); renderNextPill(); }
     return n;
   },
+  /** The alarms that are off (not on, not snoozing): their time, days and label, soonest first, for list_alarms and switch_on_alarm. */
+  alarmsSwitchedOff(): { h: number; m: number; days: number[]; label: string }[] {
+    return alarms
+      .filter(a => !a.on && !a.snooze)
+      .sort((x, y) => x.h * 60 + x.m - (y.h * 60 + y.m))
+      .map(a => ({ h: a.h, m: a.m, days: [...a.days], label: labelOf(a) }));
+  },
   /** Switch off the alarm at one time (it stays in the list). Returns how many were on. */
   switchOffAlarm(h: number, m: number): number {
     let n = 0;
