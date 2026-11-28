@@ -9,6 +9,7 @@ import { DINNER, dinnerTitle, dinnersIn, mondayOf, weekDays } from '../web/week.
 
 const text = (t: string, isError = false) => ({ content: [{ type: 'text' as const, text: t }], ...(isError ? { isError: true } : {}) });
 const dayName = new Intl.DateTimeFormat('en-GB', { weekday: 'long' });
+const dayDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' });
 
 /** The meals_week reply: one line per night, Monday to Sunday. week 0 is this week, 1 the next. read defaults to the local calendar. */
 export function mealsWeekReply(week: number, now: Date = new Date(), read: typeof localEventsIfReadable = localEventsIfReadable) {
@@ -19,7 +20,7 @@ export function mealsWeekReply(week: number, now: Date = new Date(), read: typeo
   const dinners = dinnersIn(events);
   return text(days.map(d => {
     const dinner = dinners.find(x => x.start >= d.start && x.start < d.end);
-    return `${dayName.format(d.date)}: ${dinner ? dinner.text : 'No dinner planned'}`;
+    return `${dayName.format(d.date)} ${dayDate.format(d.date)}: ${dinner ? dinner.text : 'No dinner planned'}`;
   }).join('\n'));
 }
 

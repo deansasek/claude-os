@@ -16,8 +16,13 @@ test('each night of the week shows its dinner, or that none is planned', () => {
   const r = mealsWeekReply(0, now, () => events as never);
   const lines = r.content[0].text.split('\n');
   assert.equal(lines.length, 7);
-  assert.equal(lines[2], 'Wednesday: Tacos');
-  assert.equal(lines[0], 'Monday: No dinner planned');
+  assert.equal(lines[2], 'Wednesday 25 November: Tacos');
+  assert.equal(lines[0], 'Monday 23 November: No dinner planned');
+});
+
+test('next week names its dates too, so Claude need not work them out', () => {
+  const r = mealsWeekReply(1, now, () => [] as never);
+  assert.equal(r.content[0].text.split('\n')[0], 'Monday 30 November: No dinner planned');
 });
 
 test('a calendar that cannot be read says so, plainly', () => {
