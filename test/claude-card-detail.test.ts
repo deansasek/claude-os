@@ -10,7 +10,7 @@ test('a timer card says its minutes and label, not the raw JSON', () => {
 });
 
 test('an alarm card shows its time, and a forecast card its days', () => {
-  assert.equal(askFor('mcp__claudeos_tablet__set_alarm', { time: '07:00', days: [1, 2, 3] }).detail, '07:00');
+  assert.equal(askFor('mcp__claudeos_tablet__set_alarm', { time: '07:00', days: [1, 2, 3, 4, 5], label: 'gym' }).detail, '07:00 on weekdays (gym)');
   assert.equal(askFor('mcp__claudeos_weather__weather_forecast', { days: 7 }).detail, '7 days');
 });
 
@@ -67,4 +67,10 @@ test('the stopwatch card says which action Claude will run', () => {
   assert.equal(askFor('mcp__claudeos_tablet__stopwatch', { action: 'reset' }).detail, 'reset');
   assert.equal(askFor('mcp__claudeos_tablet__stopwatch', { action: 'start' }).detail, 'start');
   assert.equal(describeTool('mcp__claudeos_tablet__stopwatch', { action: 'lap' }).detail, 'lap');
+});
+
+test('an alarm or reminder card names its repeat days, and an off or one-time alarm stays the time', () => {
+  assert.equal(askFor('mcp__claudeos_tablet__set_alarm', { time: '07:00' }).detail, '07:00');
+  assert.equal(askFor('mcp__claudeos_tablet__set_reminder', { time: '07:00', text: 'Take the chicken out', days: [1, 2, 3, 4, 5] }).detail, '07:00 on weekdays: Take the chicken out');
+  assert.equal(askFor('mcp__claudeos_tablet__switch_off_alarm', { time: '07:00' }).detail, '07:00');
 });
