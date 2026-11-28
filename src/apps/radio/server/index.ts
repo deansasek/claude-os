@@ -43,16 +43,20 @@ async function directory(pathAndQuery: string): Promise<unknown[]> {
   throw last;
 }
 
+// the most stations one directory search asks for; a full answer may have more that match (StationsResult.capped)
+const LIMIT = 60;
+
 export async function stations(query: URLSearchParams): Promise<StationsResult> {
   const name = cleanQuery(query.get('q') || '');
   const f = filtersFrom(query);
-  const params = new URLSearchParams({ hidebroken: 'true', order: 'votes', reverse: 'true', limit: '60' });
+  const params = new URLSearchParams({ hidebroken: 'true', order: 'votes', reverse: 'true', limit: String(LIMIT) });
   if (name) params.set('name', name);
   if (f.country) params.set('countrycode', f.country);
   if (f.codec) params.set('codec', f.codec);
   if (f.bitrate) params.set('bitrateMin', String(f.bitrate));
   try {
-    return { status: 'ok', stations: playableStations(await directory(`stations/search?${params}`)) };
+    const raw = await directory(`stations/search?${params}`);
+    return { status: 'ok', stations: playableStations(raw), capped: raw.length >= LIMIT };
   } catch {
     return { status: 'error', stations: [], error: DOWN };
   }
