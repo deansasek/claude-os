@@ -91,6 +91,18 @@ export function check(op: TabletOp, input: Record<string, unknown>): Checked {
     if (input.mode === undefined) return { ok: true, op, args: {} };
     return typeof input.mode === 'string' && ['light', 'dark', 'time', 'system'].includes(input.mode) ? { ok: true, op, args: { mode: input.mode } } : { ok: false, error: 'The mode is light, dark, time or system.' };
   }
+  // the screen's brightness: read (no input), set a level from 0 to 100, or step it up or down; one of those, not both
+  if (op === 'brightness') {
+    const hasLevel = typeof input.level === 'number', act = input.action;
+    if (hasLevel && typeof act === 'string') return { ok: false, error: 'Give a level or an action, not both.' };
+    if (hasLevel) {
+      const lv = input.level as number;
+      if (!Number.isInteger(lv) || lv < 0 || lv > 100) return { ok: false, error: 'The level is a whole number from 0 to 100.' };
+      return { ok: true, op, args: { level: lv } };
+    }
+    if (typeof act === 'string') return ['up', 'down'].includes(act) ? { ok: true, op, args: { action: act } } : { ok: false, error: 'The action is up or down.' };
+    return { ok: true, op, args: {} };
+  }
   if (op === 'volume') {
     const hasLevel = typeof input.level === 'number', act = input.action;
     if (hasLevel && typeof act === 'string') return { ok: false, error: 'Give a level or an action, not both.' };
@@ -204,6 +216,11 @@ export const tabletServer = createSdkMcpServer({
         + 'action: up or down a step, mute or unmute, instead of a level. Use it when the user asks to turn the sound up, down or off, or to set it.',
       { level: z.number().int().min(0).max(100).optional(), action: z.enum(['up', 'down', 'mute', 'unmute']).optional() },
       async ({ level, action }) => run('volume', level !== undefined ? { level } : action ? { action } : {})),
+    tool('set_brightness',
+      'Read or set the screen brightness on the user’s ClaudeOS tablet. With no input it says the brightness. level: a brightness from 0 to 100. '
+        + 'action: up or down a step, instead of a level. With Android’s auto-brightness on, it changes nothing. Use it when the user asks to make the screen brighter or dimmer, or to set it.',
+      { level: z.number().int().min(0).max(100).optional(), action: z.enum(['up', 'down']).optional() },
+      async ({ level, action }) => run('brightness', level !== undefined ? { level } : action ? { action } : {})),
     tool('set_dnd',
       'Turn Do Not Disturb on or off on the user’s ClaudeOS tablet. On: no banners show, but notifications still go to the list. Use it when the user asks to silence the tablet or to turn its sound and banners back on.',
       { on: z.boolean() },

@@ -59,6 +59,7 @@ const BUILT_IN: Record<string, ToolWords> = {
   'mcp__claudeos_tablet__list_alarms': { now: 'Look at the alarms', past: 'Looked at the alarms', doing: 'Looking at the alarms' },
   'mcp__claudeos_tablet__set_theme': { now: 'Change the screen mode', past: 'Changed the screen mode', doing: 'Changing the screen mode' },
   'mcp__claudeos_tablet__set_volume': { now: 'Change the volume', past: 'Changed the volume', doing: 'Changing the volume' },
+  'mcp__claudeos_tablet__set_brightness': { now: 'Change the screen brightness', past: 'Changed the screen brightness', doing: 'Changing the screen brightness' },
   'mcp__claudeos_tablet__cancel_alarms': { now: 'Switch off Claude’s alarms', past: 'Switched off Claude’s alarms', doing: 'Switching off alarms' },
   'mcp__claudeos_tablet__switch_off_alarm': { now: 'Switch off an alarm', past: 'Switched off an alarm', doing: 'Switching off an alarm' },
   'mcp__claudeos_tablet__switch_on_alarm': { now: 'Switch on an alarm', past: 'Switched on an alarm', doing: 'Switching on an alarm' },
