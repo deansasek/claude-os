@@ -63,6 +63,12 @@ export function check(op: TabletOp, input: Record<string, unknown>): Checked {
     return { ok: true, op, args: { minutes: m, label: cleanText(input.label) } };
   }   // a timer by its name, or the one in front
   if (op === 'clock_status' || op === 'cancel_alarms' || op === 'tablet_status' || op === 'list_alarms') return { ok: true, op, args: {} };
+  // one alarm by its time: HH:MM, the same check as set_alarm, with no cap (it switches an alarm off, it does not add one)
+  if (op === 'switch_off_alarm') {
+    const t = parseHHMM(input.time);
+    if (!t) return { ok: false, error: `“${String(input.time ?? '').slice(0, 20)}” isn’t a time I can use. Give it as HH:MM on the 24-hour clock, like 07:00.` };
+    return { ok: true, op, args: { h: t.h, m: t.m } };
+  }
   // read the volume (no input), or set a level from 0 to 100, or step it up or down, mute or unmute: one of those, not both
   // the screen's mode (light, dark, time or system); with none, the tool only reads it
   if (op === 'theme') {
@@ -195,5 +201,10 @@ export const tabletServer = createSdkMcpServer({
         + 'and does not delete anything; they can be turned on again in the Clock.',
       {},
       async () => run('cancel_alarms', {})),
+    tool('switch_off_alarm',
+      'Switch off the user’s alarm at one time on the ClaudeOS tablet, e.g. 07:00 for the 7 am alarm. It stays in the Clock and can be turned on again. '
+        + 'Use list_alarms for the times. Says when there is no alarm at that time.',
+      { time: z.string().max(5).describe('The alarm’s time, HH:MM on the 24-hour clock') },
+      async ({ time }) => run('switch_off_alarm', { time })),
   ],
 });
