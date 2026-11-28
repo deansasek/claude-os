@@ -24,3 +24,10 @@ test('the answers: nothing played yet, no saved station with that name, and the 
   assert.ok(relay.includes('`No saved station is called ${name}.`'));
   assert.ok(relay.includes('`Playing ${hit.name}.`'));
 });
+
+test('radio_stop pauses the radio that plays, and says when none plays', () => {
+  assert.ok(tablet.includes("tool('radio_stop',"));
+  assert.ok(relay.includes("if (job.op === 'radio_stop') return runRadioStop();"));
+  assert.ok(relay.includes("'The radio isn’t playing.'"));
+  assert.ok(relay.includes("'Stopped.'"));
+});
