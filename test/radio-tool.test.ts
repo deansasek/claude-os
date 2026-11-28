@@ -13,7 +13,7 @@ test('each station comes with its country, codec, bitrate and tags, up to the co
     station('Late Night', { codec: '', bitrate: 0, country: 'Germany' }),
     station('Third'),
   ]));
-  assert.equal(r.content[0].text, 'Smooth FM (Canada, MP3 128 kbps, jazz, smooth jazz, easy)\nLate Night (Germany)\nAnd 1 more station matches.');
+  assert.equal(r.content[0].text, 'Smooth FM (Canada, MP3 128 kbps, jazz, smooth jazz, easy, and 1 more tag)\nLate Night (Germany)\nAnd 1 more station matches.');
 });
 
 test('no match says so, and a failed search says it could not be read', async () => {
@@ -48,4 +48,11 @@ test('a count that covers every station gives no more line', async () => {
   const five = Array.from({ length: 5 }, (_, i) => station(`Station ${i + 1}`));
   const r = await radioSearchReply({ q: 'jazz' }, found(five));
   assert.ok(!r.content[0].text.includes('more'));
+});
+
+test('a station with more than three tags says how many more there are; three tags get no note', async () => {
+  const five = await radioSearchReply({ q: 'jazz' }, found([station('Five', { tags: ['a', 'b', 'c', 'd', 'e'] })]));
+  assert.equal(five.content[0].text, 'Five (Canada, MP3 128 kbps, a, b, c, and 2 more tags)');
+  const three = await radioSearchReply({ q: 'jazz' }, found([station('Three', { tags: ['a', 'b', 'c'] })]));
+  assert.equal(three.content[0].text, 'Three (Canada, MP3 128 kbps, a, b, c)');
 });
