@@ -494,7 +494,7 @@ export async function runCommand(raw: string): Promise<CommandResult | null> {
     if (onTod) {
       const { h, m } = resolveHour(onTod, false);
       const n = clock.switchOnAlarm(h, m);
-      return { say: n ? `Okay, your ${clockText(h, m)} alarm is on.` : `You don’t have an alarm at ${clockText(h, m)}.`, react: 'hop' };
+      return { say: n < 0 ? `You don’t have an alarm at ${clockText(h, m)}.` : n === 0 ? `Your ${clockText(h, m)} alarm is already on.` : `Okay, your ${clockText(h, m)} alarm is on.`, react: 'hop' };
     }
     // "turn off my 7 am alarm": that one alarm (it stays in the list); the time is read the same way as when setting one
     const phrase = word === null ? alarmTimePhrase(t) : null;

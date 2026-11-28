@@ -22,7 +22,7 @@ test('an on phrase with no time is not a time, and the off phrase is unchanged',
 
 test('the voice switches the alarms at that time on, and the Clock keeps their days', () => {
   assert.match(voice, /const n = clock\.switchOnAlarm\(h, m\);/);
-  assert.match(voice, /return \{ say: n \? `Okay, your \$\{clockText\(h, m\)\} alarm is on\.` : `You don’t have an alarm at \$\{clockText\(h, m\)\}\.`, react: 'hop' \};/);
+  assert.match(voice, /return \{ say: n < 0 \? `You don’t have an alarm at \$\{clockText\(h, m\)\}\.` : n === 0 \? `Your \$\{clockText\(h, m\)\} alarm is already on\.` : `Okay, your \$\{clockText\(h, m\)\} alarm is on\.`, react: 'hop' \};/);
   assert.match(clock, /switchOnAlarm\(h: number, m: number\): number \{/);
-  assert.match(clock, /if \(!a\.on\) \{ a\.on = true; a\.snooze = null; arm\(a\); \}/);
+  assert.match(clock, /if \(!a\.on && !a\.snooze\) \{ a\.on = true; arm\(a\); turned\+\+; \}/);
 });

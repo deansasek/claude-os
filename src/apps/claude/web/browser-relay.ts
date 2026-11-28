@@ -262,7 +262,7 @@ function runClock(op: 'clock_status' | 'cancel_timer' | 'cancel_alarms' | 'pause
   if (op === 'switch_on_alarm') {
     const h = Number(args.h), m = Number(args.m);
     const n = clock.switchOnAlarm(h, m);
-    return { ok: true, data: n === 0 ? `You don’t have an alarm at ${hhmm(h, m)}.` : `Switched on your ${hhmm(h, m)} alarm.` };
+    return { ok: true, data: n < 0 ? `You don’t have an alarm at ${hhmm(h, m)}.` : n === 0 ? `Your ${hhmm(h, m)} alarm is already on.` : n === 1 ? `Switched on your ${hhmm(h, m)} alarm.` : `Switched on ${n} alarms at ${hhmm(h, m)}.` };
   }
   if (op === 'cancel_alarms') {
     const n = clock.cancelClaudeAlarms();
