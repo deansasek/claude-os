@@ -30,3 +30,12 @@ test('no hours asked, or a forecast with no hourly data, gives no hours and no e
   assert.equal(noHourly.isError, undefined);
   assert.doesNotMatch(noHourly.content[0].text, /Next hours/);
 });
+
+test('fewer hours left than asked: the reply says how many are in the forecast', async () => {
+  const r = await weatherForecast({ days: 1, hours: 12 }, async () => fresh());
+  const text = r.content[0].text;
+  assert.equal(text.split('\n').filter(l => /^\d\d:\d\d: /.test(l)).length, 9);
+  assert.match(text, /\nOnly 9 hours are in the forecast\.$/);
+  const three = await weatherForecast({ days: 1, hours: 3 }, async () => fresh());
+  assert.doesNotMatch(three.content[0].text, /Only/);
+});
