@@ -31,3 +31,12 @@ test('radio_stop pauses the radio that plays, and says when none plays', () => {
   assert.ok(relay.includes("'The radio isn’t playing.'"));
   assert.ok(relay.includes("'Stopped.'"));
 });
+
+test('radio_saved lists the saved stations and what plays now, with no arguments', () => {
+  assert.deepEqual(check('radio_saved', {}), { ok: true, op: 'radio_saved', args: {} });
+  assert.ok(tablet.includes("tool('radio_saved',"));
+  assert.ok(relay.includes("if (job.op === 'radio_saved') return runRadioSaved();"));
+  assert.ok(relay.includes("'No radio stations are saved yet.'"));
+  assert.ok(relay.includes('`Saved stations: ${names.join', ));
+  assert.ok(relay.includes('playingSay(nowPlaying(), mediaState())'));
+});

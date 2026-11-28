@@ -64,7 +64,7 @@ export function check(op: TabletOp, input: Record<string, unknown>): Checked {
   }   // a timer by its name, or the one in front
   // a saved station by its name, or none for the last one that played (the Radio app plays it)
   if (op === 'radio') { const station = cleanText(input.station); return { ok: true, op, args: station ? { station } : {} }; }
-  if (op === 'clock_status' || op === 'cancel_alarms' || op === 'tablet_status' || op === 'list_alarms' || op === 'radio_stop') return { ok: true, op, args: {} };
+  if (op === 'clock_status' || op === 'cancel_alarms' || op === 'tablet_status' || op === 'list_alarms' || op === 'radio_stop' || op === 'radio_saved') return { ok: true, op, args: {} };
   // one alarm by its time: HH:MM, the same check as set_alarm, with no cap (it switches an alarm off, it does not add one)
   if (op === 'switch_off_alarm') {
     const t = parseHHMM(input.time);
@@ -198,6 +198,10 @@ export const tabletServer = createSdkMcpServer({
       'List the alarms that are on in the Clock on the ClaudeOS tablet, soonest first, with their times, days and labels (a reminder’s text). Says which ones Claude set. Read-only.',
       {},
       async () => run('list_alarms', {})),
+    tool('radio_saved',
+      'List the radio stations saved in the Radio app on the ClaudeOS tablet (the favourites, then recent ones), and say what plays now. Read-only.',
+      {},
+      async () => run('radio_saved', {})),
     tool('radio_stop',
       'Stop the radio on the ClaudeOS tablet: pause the station that plays. It says so when no radio is playing.',
       {},
