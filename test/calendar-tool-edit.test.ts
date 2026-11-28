@@ -118,3 +118,11 @@ test('an all-day and a timed event with the same title: "all day" edits the all-
   assert.match(none.content[0].text, /all day and 09:00/);
   assert.equal(calls.length, 2);
 });
+
+test('a title on that day at another time: the reply names the real time, and nothing is changed', () => {
+  const calls: any[] = [];
+  const wrong = calendarEditReply({ title: 'Dentist', date: '2026-12-03', start: '09:00', newTitle: 'Check' }, () => [ev('a', 'Dentist', 10)] as never, recorder(calls));
+  assert.equal(wrong.isError, true);
+  assert.match(wrong.content[0].text, /at 10:00, not 09:00/);
+  assert.equal(calls.length, 0);
+});
