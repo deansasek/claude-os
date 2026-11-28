@@ -4,7 +4,7 @@
 import { createSdkMcpServer, tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import { MAX_LIST_NAME, MAX_TEXT, findList, type FamilyList, type ListsResult } from '../api.ts';
-import { addItem, clearDone, editItem, findItem, newList, readLists, removeItem, renameList, tickItem } from './store.ts';
+import { addItem, clearDone, editItem, findItem, newList, readLists, removeItem, renameList, tickItem, untickAll } from './store.ts';
 import { suggestions } from './history.ts';
 
 const text = (t: string, isError = false) => ({ content: [{ type: 'text' as const, text: t }], ...(isError ? { isError: true } : {}) });
@@ -28,6 +28,16 @@ export function listsSuggestReply(list: string, read: () => ListsResult = readLi
   const items = suggest(l.items.map(i => i.text));
   if (!items.length) return text(`Nothing to suggest for ${l.name} yet.`);
   return text(`Often bought, and not on ${l.name} now: ${items.join(', ')}.`);
+}
+
+/** The lists_untick_all reply: every ticked item on the list is unticked, nothing is removed. untick defaults to the store. */
+export function listsUntickAllReply(list: string, untick: (listRef: string) => ListsResult = untickAll) {
+  const r = untick(list);
+  if (!r.ok) return text(`${r.error ?? 'That didn’t work.'}${/no list/.test(r.error ?? '') ? ` The lists are: ${names(r)}.` : ''}`, true);
+  const name = findList(r.lists, list)?.name ?? list;
+  const n = (r as { unticked?: number }).unticked ?? 0;
+  if (!n) return text(`Nothing is ticked on ${name}.`);
+  return text(`Unticked ${n} item${n === 1 ? '' : 's'} on ${name}.`);
 }
 
 export const listsServer = createSdkMcpServer({
@@ -62,6 +72,11 @@ export const listsServer = createSdkMcpServer({
         if (same) return text(same.done ? `“${same.text}” was ticked, so it is back on ${l?.name ?? list}.` : `“${same.text}” is already on ${l?.name ?? list}.`);
         return text(`Done. “${r.item?.text}” is on ${l?.name ?? list}${count}.`);
       }),
+    tool('lists_untick_all',
+      'Untick every item on a family list on the ClaudeOS tablet, e.g. to reset the packing list. list: its name or id. '
+        + 'Nothing is removed: the items stay on the list, unticked.',
+      { list: z.string().max(40) },
+      async ({ list }) => listsUntickAllReply(list)),
     tool('lists_tick',
       'Tick an item off a family list on the ClaudeOS tablet (or put it back with done: false). list: its name or id. '
         + 'Give the item’s id (from lists_read) or its text. Notes can’t be ticked.',

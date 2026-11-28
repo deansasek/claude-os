@@ -34,6 +34,7 @@ function plainDetail(tool: string, i: Record<string, any>): string | null {
   if ((n === 'pause_timer' || n === 'resume_timer' || n === 'cancel_timer') && typeof i.label === 'string' && i.label) return i.label;
   if (n === 'lists_clear_done' && typeof i.list === 'string') return `${i.list}, the ticked items, for good`;
   if (n === 'lists_add' && typeof i.text === 'string' && typeof i.list === 'string') return `${i.text} to ${i.list}`;
+  if (n === 'lists_untick_all' && typeof i.list === 'string') return `${i.list}, every item unticked`;
   if (n === 'lists_rename' && typeof i.list === 'string' && typeof i.name === 'string') return `${i.list} to ${i.name}`;
   if (n === 'set_reminder' && typeof i.time === 'string' && typeof i.text === 'string') return `${i.time}: ${i.text}`;
   return '';
