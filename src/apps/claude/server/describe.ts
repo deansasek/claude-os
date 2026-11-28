@@ -27,7 +27,7 @@ function plainDetail(tool: string, i: Record<string, any>): string | null {
   if (n === 'meals_plan' && typeof i.day === 'string' && typeof i.dinner === 'string') return `${i.day}: ${i.dinner}`;
   if (n === 'meals_clear' && typeof i.day === 'string') return i.day;
   if (n === 'radio_play') return typeof i.station === 'string' && i.station ? i.station : 'the last station';
-  if (n === 'calendar_add' && typeof i.title === 'string' && typeof i.date === 'string') return `${i.title}, ${i.date}${typeof i.start === 'string' ? ` at ${i.start}` : ' (all day)'}`;
+  if (n === 'calendar_add' && typeof i.title === 'string' && typeof i.date === 'string') return `${i.title}, ${i.date}${typeof i.start === 'string' ? ` at ${i.start}${typeof i.end === 'string' ? `–${i.end}` : ''}` : ' (all day)'}`;
   if (n === 'calendar_remove' && typeof i.title === 'string' && typeof i.date === 'string') return `${i.title}, ${i.date}`;
   if (n === 'calendar_edit' && typeof i.title === 'string' && typeof i.date === 'string') return `${i.title}, ${i.date}${typeof i.newDate === 'string' ? ` to ${i.newDate}` : ''}${typeof i.newStart === 'string' ? ` at ${i.newStart}${typeof i.newEnd === 'string' ? `–${i.newEnd}` : ''}` : ''}${typeof i.newTitle === 'string' ? ` as “${i.newTitle}”` : ''}`;
   // the write tools: what will change, so the card says it (on or off, the level, the list, the new name, the minutes)
