@@ -84,3 +84,24 @@ test('an event that runs over more than one day is refused, and nothing is chang
   assert.equal(late.isError, true);
   assert.equal(calls.length, 0);
 });
+
+test('new times make an all-day event timed; without a new start it is refused', () => {
+  const calls: any[] = [];
+  const dent = { id: 'd', title: 'Dentist', start: new Date(2026, 11, 3).getTime(), end: new Date(2026, 11, 4).getTime(), allDay: true, calendar: 'claudeos' };
+  calendarEditReply({ title: 'Dentist', date: '2026-12-03', newStart: '09:00' }, () => [dent] as never, recorder(calls));
+  assert.equal(calls[0].allDay, false);
+  assert.equal(calls[0].start, new Date(2026, 11, 3, 9).getTime());
+  assert.equal(calls[0].end, new Date(2026, 11, 3, 9, 30).getTime());
+  calendarEditReply({ title: 'Dentist', date: '2026-12-03', newStart: '09:00', newEnd: '10:00' }, () => [dent] as never, recorder(calls));
+  assert.equal(calls[1].end, new Date(2026, 11, 3, 10).getTime());
+  const refused = calendarEditReply({ title: 'Dentist', date: '2026-12-03', allDay: false }, () => [dent] as never, recorder(calls));
+  assert.equal(refused.isError, true);
+  assert.match(refused.content[0].text, /Give newStart/);
+  assert.equal(calls.length, 2);
+});
+
+test('a timed event made all day stays a whole day', () => {
+  const calls: any[] = [];
+  calendarEditReply({ title: 'Dentist', date: '2026-12-03', allDay: true }, () => [ev('a', 'Dentist', 10)] as never, recorder(calls));
+  assert.equal(calls[0].allDay, true);
+});
