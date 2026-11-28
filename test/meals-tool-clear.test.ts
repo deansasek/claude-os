@@ -14,7 +14,7 @@ const ok = { status: 'ok', removed: 1 } as never;
 
 test('removing by weekday takes off that night’s dinner and says which', () => {
   let removed = '';
-  const r = mealsClearReply({ day: 'Thursday' }, now, () => [dinnerOn(thu, 'd1', 'lasagne')] as never, (id: string) => { removed = id; return ok; });
+  const r = mealsClearReply({ day: 'Thursday' }, now, () => [dinnerOn(thu, 'd1', 'lasagne')] as never, (id: unknown) => { removed = String(id); return ok; });
   assert.equal(removed, 'd1');
   assert.equal(r.isError, undefined);
   assert.equal(r.content[0].text, 'Removed Thursday’s dinner: lasagne.');
@@ -23,7 +23,7 @@ test('removing by weekday takes off that night’s dinner and says which', () =>
 test('removing by a date in next week takes off that night’s dinner', () => {
   let removed = '';
   const nextWeekThu = { start: new Date(2026, 11, 3).getTime(), end: new Date(2026, 11, 4).getTime() };
-  const r = mealsClearReply({ day: '2026-12-03' }, now, () => [dinnerOn(nextWeekThu, 'n1', 'soup')] as never, (id: string) => { removed = id; return ok; });
+  const r = mealsClearReply({ day: '2026-12-03' }, now, () => [dinnerOn(nextWeekThu, 'n1', 'soup')] as never, (id: unknown) => { removed = String(id); return ok; });
   assert.equal(removed, 'n1');
   assert.match(r.content[0].text, /^Removed Thursday’s dinner: soup\.$/);
 });
