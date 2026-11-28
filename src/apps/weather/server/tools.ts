@@ -79,7 +79,9 @@ export async function weatherForecast({ days, hours }: { days?: number; hours?: 
   }
   // the air quality and the pollen, when the air request answered (airLine and pollenLine are the Weather app's words)
   const airSay = [airLine(r.air ?? null), pollenLine(r.air ?? null)].filter(Boolean).map(x => `${x}.`).join(' ');
-  return text(`${stale}Weather for ${r.place ?? 'the set place'}. ${now}${airSay ? ` ${airSay}` : ''}\n${rows.join('\n')}${hourRows}`);
+  // fewer days in the forecast than were asked for: say so, so the short list is not taken for the whole week
+  const dayNote = n < (days ?? 7) ? `\nOnly ${n} ${n === 1 ? 'day is' : 'days are'} in the forecast.` : '';
+  return text(`${stale}Weather for ${r.place ?? 'the set place'}. ${now}${airSay ? ` ${airSay}` : ''}\n${rows.join('\n')}${dayNote}${hourRows}`);
 }
 
 export const weatherServer = createSdkMcpServer({
