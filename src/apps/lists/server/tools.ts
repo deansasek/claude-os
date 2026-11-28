@@ -25,9 +25,13 @@ export function listsSuggestReply(list: string, read: () => ListsResult = readLi
   if (!r.ok) return text(r.error ?? 'Couldn’t read the lists.', true);
   const l = findList(r.lists, list);
   if (!l) return text(`There’s no list called “${list}”. The lists are: ${r.lists.map(x => x.name).join(', ')}.`, true);
-  const items = suggest(l.items.map(i => i.text));
-  if (!items.length) return text(`Nothing to suggest for ${l.name} yet.`);
-  return text(`Often bought, and not on ${l.name} now: ${items.join(', ')}.`);
+  // the tablet's chips are for Shopping only: another list gets Shopping's suggestions, checked against Shopping's items, and is told so
+  const shop = l.id === 'shopping' ? l : findList(r.lists, 'shopping');
+  if (!shop) return text('There are no suggestions.');
+  const lead = shop.id === l.id ? '' : 'Suggestions are only for Shopping. ';
+  const items = suggest(shop.items.map(i => i.text));
+  if (!items.length) return text(`${lead}Nothing to suggest for ${shop.name} yet.`);
+  return text(`${lead}Often bought, and not on ${shop.name} now: ${items.join(', ')}.`);
 }
 
 /** The lists_untick_all reply: every ticked item on the list is unticked, nothing is removed. untick defaults to the store. */
