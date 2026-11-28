@@ -60,6 +60,7 @@ const BUILT_IN: Record<string, ToolWords> = {
   'mcp__claudeos_tablet__set_theme': { now: 'Change the screen mode', past: 'Changed the screen mode', doing: 'Changing the screen mode' },
   'mcp__claudeos_tablet__set_volume': { now: 'Change the volume', past: 'Changed the volume', doing: 'Changing the volume' },
   'mcp__claudeos_tablet__cancel_alarms': { now: 'Switch off Claude’s alarms', past: 'Switched off Claude’s alarms', doing: 'Switching off alarms' },
+  'mcp__claudeos_tablet__switch_off_alarm': { now: 'Switch off an alarm', past: 'Switched off an alarm', doing: 'Switching off an alarm' },
   // ClaudeOS's family lists (lists/server/tools.ts, the claudeos_lists MCP server); the card's detail is the item's text
   'mcp__claudeos_lists__lists_untick_all': { now: 'Untick everything on a list', past: 'Unticked everything on a list', doing: 'Unticking everything on a list' },
   'mcp__claudeos_lists__lists_suggest': { now: 'Look at what you often buy', past: 'Looked at what you often buy', doing: 'Looking at what you often buy' },
