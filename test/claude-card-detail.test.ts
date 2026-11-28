@@ -55,3 +55,10 @@ test('the calendar_edit card shows the new date, start, end and title, so a star
   assert.equal(edit({ newTitle: 'Check' }), 'Dentist, 2026-12-02 as “Check”');
   assert.equal(edit({ newDate: '2026-12-03', newStart: '09:00' }), 'Dentist, 2026-12-02 to 2026-12-03 at 09:00');
 });
+
+test('the calendar_add card names the end time when there is one', () => {
+  const add = (x: object) => askFor('mcp__claudeos_calendar__calendar_add', { title: 'Dentist', date: '2026-12-01', ...x }).detail;
+  assert.equal(add({ start: '09:00', end: '10:00' }), 'Dentist, 2026-12-01 at 09:00–10:00');
+  assert.equal(add({ start: '09:00' }), 'Dentist, 2026-12-01 at 09:00');
+  assert.equal(add({}), 'Dentist, 2026-12-01 (all day)');
+});
