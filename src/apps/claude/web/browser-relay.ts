@@ -6,7 +6,7 @@
 // time restarts) when a job comes in, when the Claude page is shown, and whenever the Claude app's usage check (every
 // 3 to 10 seconds, on screen or off) sees a reply running or waiting for approval: every tool call happens inside such
 // a turn, and its approval card comes first, so the relay is listening by the time a call needs it.
-import { browser, device } from '../../../core/web/device.ts';
+import { browser, device, nativeHas } from '../../../core/web/device.ts';
 import { batterySay } from '../../../core/web/voice-battery.ts';
 import { wifiSay } from '../../../core/web/voice-wifi.ts';
 import { notify, prefs, quietNow } from '../../../core/web/system.ts';
@@ -64,12 +64,23 @@ function run(job: Job): Promise<Answer> | Answer {
 }
 
 /** The tablet's battery and Wi-Fi for Claude: the same words the voice gives (batterySay, wifiSay). Read only. */
+/** The free space on the tablet’s data partition, when the app build reports it: "31.4 GB free of 58.0 GB. ". Empty when it does not. */
+function storageSay(): string {
+  if (!nativeHas('storage')) return '';
+  try {
+    const st = device.storage();
+    if (!st || !st.total) return '';
+    const gb = (b: number) => `${(b / 1e9).toFixed(1)} GB`;
+    return `${gb(st.free)} free of ${gb(st.total)}. `;
+  } catch { return ''; }
+}
+
 function runStatus(): Answer {
   try {
     // Do Not Disturb is the same flag the Control Center tile and the voice set (prefs.dnd), read here so Claude can tell
     // quiet hours mute chimes and speech too, so say them when Do Not Disturb is off and they are on now
     const quietSay = !prefs.dnd && quietNow() ? 'Quiet hours are on now, so chimes and speech are muted. ' : '';
-    return { ok: true, data: `${batterySay(device.battery())} ${wifiSay(device.wifi())} ${quietSay}Do Not Disturb is ${prefs.dnd ? 'on' : 'off'}.` };
+    return { ok: true, data: `${batterySay(device.battery())} ${wifiSay(device.wifi())} ${storageSay()}${quietSay}Do Not Disturb is ${prefs.dnd ? 'on' : 'off'}.` };
   } catch { return { ok: false, data: 'I can’t read the tablet’s battery or Wi-Fi right now.' }; }
 }
 
