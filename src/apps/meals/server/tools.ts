@@ -52,7 +52,7 @@ export function mealsPlanReply(
     ? update({ id: existing.id, title })
     : add({ title, start: target.start, end: target.end, allDay: true });
   if (r.status === 'error') return text(r.error, true);
-  return text(`${existing ? 'Changed' : 'Planned'} ${dayName.format(target.date)}’s dinner: ${title.slice(DINNER.length)}.`);
+  return text(`${existing ? 'Changed' : 'Planned'} ${dayName.format(target.date)} ${dayDate.format(target.date)}’s dinner: ${title.slice(DINNER.length)}.`);
 }
 
 /**
@@ -75,10 +75,10 @@ export function mealsClearReply(
   const events = read(days[0].start, days[days.length - 1].end);
   if (!events) return text('The dinner plan couldn’t be read just now, so nothing was changed.', true);
   const existing = dinnersIn(events).find(x => x.start >= target.start && x.start < target.end);
-  if (!existing) return text(`No dinner is planned for ${dayName.format(target.date)}, so nothing was removed.`);
+  if (!existing) return text(`No dinner is planned for ${dayName.format(target.date)} ${dayDate.format(target.date)}, so nothing was removed.`);
   const r = del(existing.id);
   if (r.status === 'error') return text(r.error, true);
-  return text(`Removed ${dayName.format(target.date)}’s dinner: ${existing.text}.`);
+  return text(`Removed ${dayName.format(target.date)} ${dayDate.format(target.date)}’s dinner: ${existing.text}.`);
 }
 
 export const mealsServer = createSdkMcpServer({
