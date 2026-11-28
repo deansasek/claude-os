@@ -63,3 +63,12 @@ test('the tool is wired in, and its approval card and detail have plain words', 
   assert.ok(cards.includes("'mcp__claudeos_calendar__calendar_edit': { now: 'Change an event on your calendar', past: 'Changed an event on your calendar', doing: 'Changing an event on your calendar' },"));
   assert.ok(describe.includes("if (n === 'calendar_edit' && typeof i.title === 'string' && typeof i.date === 'string')"));
 });
+
+test('a new start alone keeps the event’s length, and a late start stops at 23:59', () => {
+  const calls: any[] = [];
+  calendarEditReply({ title: 'Dentist', date: '2026-12-03', newStart: '15:00' }, () => [ev('a', 'Dentist', 10)] as never, recorder(calls));
+  assert.equal(calls[0].start, new Date(2026, 11, 3, 15).getTime());
+  assert.equal(calls[0].end, new Date(2026, 11, 3, 16).getTime());
+  calendarEditReply({ title: 'Dentist', date: '2026-12-03', newStart: '23:45' }, () => [ev('a', 'Dentist', 10)] as never, recorder(calls));
+  assert.equal(calls[1].end, new Date(2026, 11, 3, 23, 59).getTime());
+});

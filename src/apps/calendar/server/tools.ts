@@ -9,6 +9,7 @@ import { events, eventsBetween } from './calendar.ts';
 import { cachedConnectorEvents } from './connector.ts';
 import { addLocalEvent, deleteLocalEvent, localEventsIfReadable, updateLocalEvent } from './local.ts';
 import { mergeRange, withLocalDays, type RangeAnswer } from './range-merge.ts';
+import { shiftEnd } from '../web/pickers.ts';
 
 const text = (t: string, isError = false) => ({ content: [{ type: 'text' as const, text: t }], ...(isError ? { isError: true } : {}) });
 
@@ -186,7 +187,9 @@ export function calendarEditReply(
   const hit = hits[0];
   // the times stay the same unless new ones are given; a whole-day event stays whole-day unless allDay says otherwise
   const allDay = args.allDay ?? hit.allDay;
-  const wnd = eventWindow(args.newDate ?? args.date, allDay ? undefined : (args.newStart ?? clock(hit.start)), allDay ? undefined : (args.newEnd ?? clock(hit.end)), allDay);
+  // a new start alone keeps the event’s length (shiftEnd, as the Calendar editor does), so the end is not left before the start
+  const newEnd = args.newEnd ?? (args.newStart && !allDay ? shiftEnd(clock(hit.start), args.newStart, clock(hit.end)) : clock(hit.end));
+  const wnd = eventWindow(args.newDate ?? args.date, allDay ? undefined : (args.newStart ?? clock(hit.start)), allDay ? undefined : newEnd, allDay);
   if ('error' in wnd) return text(wnd.error, true);
   const title = args.newTitle?.trim() || hit.title;
   const r = edit({ id: hit.id, title, start: wnd.start, end: wnd.end, allDay: wnd.allDay, ...(args.location ? { location: args.location } : {}) });
