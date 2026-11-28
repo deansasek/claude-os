@@ -80,6 +80,7 @@ const BUILT_IN: Record<string, ToolWords> = {
   'mcp__claudeos_recipes__recipes_pantry': { now: 'Look for recipes with what you have', past: 'Looked for recipes with what you have', doing: 'Looking for recipes with what you have' },
   'mcp__claudeos_recipes__recipes_get': { now: 'Get a recipe', past: 'Got a recipe', doing: 'Getting a recipe' },
   'mcp__claudeos_recipes__recipes_search': { now: 'Search recipes', past: 'Searched recipes', doing: 'Searching recipes' },
+  'mcp__claudeos_news__news_set_topic': { now: 'Turn a news topic on or off', past: 'Turned a news topic on or off', doing: 'Turning a news topic on or off' },
   'mcp__claudeos_news__news_topics': { now: 'Check the news topics', past: 'Checked the news topics', doing: 'Checking the news topics' },
   'mcp__claudeos_news__news_headlines': { now: 'Read the headlines', past: 'Read the headlines', doing: 'Reading the headlines' },
   // ClaudeOS's Meals (meals/server/tools.ts, the claudeos_meals MCP server), read-only
