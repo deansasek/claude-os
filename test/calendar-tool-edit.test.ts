@@ -105,3 +105,16 @@ test('a timed event made all day stays a whole day', () => {
   calendarEditReply({ title: 'Dentist', date: '2026-12-03', allDay: true }, () => [ev('a', 'Dentist', 10)] as never, recorder(calls));
   assert.equal(calls[0].allDay, true);
 });
+
+test('an all-day and a timed event with the same title: "all day" edits the all-day one, a start time the timed one', () => {
+  const allDay = { id: 'x', title: 'Dentist', start: new Date(2026, 11, 3).getTime(), end: new Date(2026, 11, 4).getTime(), allDay: true, calendar: 'claudeos' };
+  const evs = [allDay, ev('y', 'Dentist', 9)];
+  const calls: any[] = [];
+  calendarEditReply({ title: 'Dentist', date: '2026-12-03', start: 'all day', newTitle: 'Check' }, () => evs as never, recorder(calls));
+  calendarEditReply({ title: 'Dentist', date: '2026-12-03', start: '09:00', newTitle: 'Check' }, () => evs as never, recorder(calls));
+  assert.deepEqual(calls.map(c => c.id), ['x', 'y']);
+  const none = calendarEditReply({ title: 'Dentist', date: '2026-12-03', newTitle: 'Check' }, () => evs as never, recorder(calls));
+  assert.equal(none.isError, true);
+  assert.match(none.content[0].text, /all day and 09:00/);
+  assert.equal(calls.length, 2);
+});

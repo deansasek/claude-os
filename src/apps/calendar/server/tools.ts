@@ -151,13 +151,14 @@ export function calendarRemoveReply(
   if (!events) return text('The ClaudeOS calendar couldn’t be read just now, so nothing was removed.', true);
   const want = args.title.trim().toLowerCase();
   const named = events.filter(e => e.title.trim().toLowerCase() === want);
-  const hits = args.start ? named.filter(e => !e.allDay && clock(e.start) === args.start) : named;
+  // "all day" picks the all-day event; a start time picks the timed one; with neither, a name shared by several is asked about
+  const hits = args.start === 'all day' ? named.filter(e => e.allDay) : args.start ? named.filter(e => !e.allDay && clock(e.start) === args.start) : named;
   const on = dayFmt.format(new Date(w.start));
   if (!hits.length) {
     const there = events.map(e => `“${e.title}”`).join(', ');
     return text(`No event called “${args.title}” is on the ClaudeOS calendar for ${on}.${there ? ` The ClaudeOS events that day are ${there}.` : ' There are no ClaudeOS events that day.'}`, true);
   }
-  if (hits.length > 1) return text(`More than one “${args.title}” is on ${on}, at ${hits.map(e => clock(e.start)).join(' and ')}. Give the start time to pick one.`, true);
+  if (hits.length > 1) return text(`More than one “${args.title}” is on ${on}: ${hits.map(e => e.allDay ? 'all day' : clock(e.start)).join(' and ')}. Give the start time, or “all day”, to pick one.`, true);
   const r = del(hits[0].id);
   if (r.status === 'error') return text(r.error, true);
   return text(`Removed “${args.title}” from ${on}. Only the ClaudeOS calendar changes; the ICS calendar is not touched.`);
@@ -178,13 +179,14 @@ export function calendarEditReply(
   if (!events) return text('The ClaudeOS calendar couldn’t be read just now, so nothing was changed.', true);
   const want = args.title.trim().toLowerCase();
   const named = events.filter(e => e.title.trim().toLowerCase() === want);
-  const hits = args.start ? named.filter(e => !e.allDay && clock(e.start) === args.start) : named;
+  // "all day" picks the all-day event; a start time picks the timed one; with neither, a name shared by several is asked about
+  const hits = args.start === 'all day' ? named.filter(e => e.allDay) : args.start ? named.filter(e => !e.allDay && clock(e.start) === args.start) : named;
   const on = dayFmt.format(new Date(w.start));
   if (!hits.length) {
     const there = events.map(e => `“${e.title}”`).join(', ');
     return text(`No event called “${args.title}” is on the ClaudeOS calendar for ${on}.${there ? ` The ClaudeOS events that day are ${there}.` : ' There are no ClaudeOS events that day.'}`, true);
   }
-  if (hits.length > 1) return text(`More than one “${args.title}” is on ${on}, at ${hits.map(e => clock(e.start)).join(' and ')}. Give the start time to pick one.`, true);
+  if (hits.length > 1) return text(`More than one “${args.title}” is on ${on}: ${hits.map(e => e.allDay ? 'all day' : clock(e.start)).join(' and ')}. Give the start time, or “all day”, to pick one.`, true);
   const hit = hits[0];
   // an event that runs over more than one day is not changed here, as the Calendar editor refuses it (formCanShow)
   if (!formCanShow(hit)) return text(`“${hit.title}” runs over more than one day, so it can’t be changed here. Remove it and add it again.`, true);
@@ -218,22 +220,22 @@ export const calendarServer = createSdkMcpServer({
       (args) => calendarRangeReply(args)),
     tool('calendar_remove',
       'Remove an event from the ClaudeOS calendar on the tablet, the events the family added in the Calendar app. It takes the event off that day. '
-        + 'title: the event’s title as it is on the calendar. date as YYYY-MM-DD. start as HH:MM, only when two events on that day share the title. '
+        + 'title: the event’s title as it is on the calendar. date as YYYY-MM-DD. start as HH:MM, or all day, only when two events on that day share the title. '
         + 'Use it when the user asks to take something off the calendar. It never changes the ICS calendar.',
       {
         title: z.string().min(1).max(80),
         date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-        start: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+        start: z.string().regex(/^(\d{2}:\d{2}|all day)$/).optional(),
       },
       async (args) => calendarRemoveReply(args)),
     tool('calendar_edit',
       'Change an event on the ClaudeOS calendar on the tablet: rename it, move it to another day, or change its times. It finds the event as calendar_remove does. '
-        + 'title and date (YYYY-MM-DD) say which event now; start (HH:MM) only when two share the title. '
+        + 'title and date (YYYY-MM-DD) say which event now; start (HH:MM, or all day) only when two share the title. '
         + 'newTitle, newDate (YYYY-MM-DD), newStart and newEnd (HH:MM), allDay and location change it; anything left out stays. It never changes the ICS calendar. New times make an all-day event timed.',
       {
         title: z.string().min(1).max(80),
         date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-        start: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+        start: z.string().regex(/^(\d{2}:\d{2}|all day)$/).optional(),
         newTitle: z.string().min(1).max(80).optional(),
         newDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
         newStart: z.string().regex(/^\d{2}:\d{2}$/).optional(),
