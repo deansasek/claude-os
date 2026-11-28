@@ -189,7 +189,9 @@ export function calendarEditReply(
   // an event that runs over more than one day is not changed here, as the Calendar editor refuses it (formCanShow)
   if (!formCanShow(hit)) return text(`“${hit.title}” runs over more than one day, so it can’t be changed here. Remove it and add it again.`, true);
   // the times stay the same unless new ones are given; a whole-day event stays whole-day unless allDay says otherwise
-  const allDay = args.allDay ?? hit.allDay;
+  // new times make an all-day event timed; an all-day event with no new start has no time to give it, so that is said
+  const allDay = args.allDay ?? (hit.allDay && !args.newStart && !args.newEnd);
+  if (!allDay && hit.allDay && !args.newStart) return text(`Give newStart (HH:MM) to give “${hit.title}” a time.`, true);
   // a new start alone keeps the event’s length (shiftEnd, as the Calendar editor does), so the end is not left before the start
   const newEnd = args.newEnd ?? (args.newStart && !allDay ? shiftEnd(clock(hit.start), args.newStart, clock(hit.end)) : clock(hit.end));
   const wnd = eventWindow(args.newDate ?? args.date, allDay ? undefined : (args.newStart ?? clock(hit.start)), allDay ? undefined : newEnd, allDay);
@@ -227,7 +229,7 @@ export const calendarServer = createSdkMcpServer({
     tool('calendar_edit',
       'Change an event on the ClaudeOS calendar on the tablet: rename it, move it to another day, or change its times. It finds the event as calendar_remove does. '
         + 'title and date (YYYY-MM-DD) say which event now; start (HH:MM) only when two share the title. '
-        + 'newTitle, newDate (YYYY-MM-DD), newStart and newEnd (HH:MM), allDay and location change it; anything left out stays. It never changes the ICS calendar.',
+        + 'newTitle, newDate (YYYY-MM-DD), newStart and newEnd (HH:MM), allDay and location change it; anything left out stays. It never changes the ICS calendar. New times make an all-day event timed.',
       {
         title: z.string().min(1).max(80),
         date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
