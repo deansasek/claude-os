@@ -1,6 +1,7 @@
 // One-line descriptions of tool calls, shared by the transcript and the approval cards.
 // The names come from tools.ts (the status line uses the same ones).
 import { wordsFor } from '../web/tools.ts';
+import { daysText } from '../../../core/web/voice-parse.ts';
 
 const short = (s: string, n = 90) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 const fileName = (p: string) => p.split(/[\\/]/).slice(-2).join('/');
@@ -18,7 +19,8 @@ function plainDetail(tool: string, i: Record<string, any>): string | null {
   if (!tool.startsWith('mcp__claudeos_')) return null;
   const n = tool.split('__').pop() ?? '';
   if (n === 'set_timer' && typeof i.minutes === 'number') return `${i.minutes} minutes${typeof i.label === 'string' && i.label ? ` (${i.label})` : ''}`;
-  if ((n === 'set_alarm' || n === 'switch_off_alarm' || n === 'switch_on_alarm') && typeof i.time === 'string') return i.time;
+  if (n === 'set_alarm' && typeof i.time === 'string') return `${i.time}${Array.isArray(i.days) && i.days.length ? daysText(i.days) : ''}${typeof i.label === 'string' && i.label ? ` (${i.label})` : ''}`;
+  if ((n === 'switch_off_alarm' || n === 'switch_on_alarm') && typeof i.time === 'string') return i.time;
   if ((n === 'weather_forecast' || n === 'calendar_range') && typeof i.days === 'number') return `${i.days} days`;
   // the device and the service, so the approval shows what will change: "light.turn_on on light.kitchen", and the set temperature
   if (n === 'ha_call_service' && typeof i.entity_id === 'string') return `${i.domain}.${i.service} on ${i.entity_id}${typeof i.temperature === 'number' ? `, ${i.temperature}°` : ''}`;
@@ -46,7 +48,7 @@ function plainDetail(tool: string, i: Record<string, any>): string | null {
   if (n === 'lists_tick' && typeof i.list === 'string') return `${typeof i.text === 'string' && i.text ? `“${i.text}”` : 'the item'} on ${i.list}${i.done === false ? ', back on the list' : ', ticked off'}`;
   if (n === 'lists_remove' && typeof i.list === 'string') return `${typeof i.text === 'string' && i.text ? `“${i.text}”` : 'the item'} from ${i.list}, for good`;
   if (n === 'news_set_topic' && typeof i.topic === 'string' && typeof i.on === 'boolean') return `${i.topic}, ${i.on ? 'on' : 'off'}`;
-  if (n === 'set_reminder' && typeof i.time === 'string' && typeof i.text === 'string') return `${i.time}: ${i.text}`;
+  if (n === 'set_reminder' && typeof i.time === 'string' && typeof i.text === 'string') return `${i.time}${Array.isArray(i.days) && i.days.length ? daysText(i.days) : ''}: ${i.text}`;
   return '';
 }
 
