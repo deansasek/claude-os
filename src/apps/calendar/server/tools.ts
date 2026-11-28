@@ -7,7 +7,7 @@ import { z } from 'zod';
 import type { CalEvent, CalEvents } from '../api.ts';
 import { events, eventsBetween } from './calendar.ts';
 import { cachedConnectorEvents } from './connector.ts';
-import { addLocalEvent, deleteLocalEvent, localEventsIfReadable } from './local.ts';
+import { addLocalEvent, deleteLocalEvent, localEventsIfReadable, updateLocalEvent } from './local.ts';
 import { mergeRange, withLocalDays, type RangeAnswer } from './range-merge.ts';
 
 const text = (t: string, isError = false) => ({ content: [{ type: 'text' as const, text: t }], ...(isError ? { isError: true } : {}) });
@@ -161,6 +161,39 @@ export function calendarRemoveReply(
   return text(`Removed “${args.title}” from ${on}. Only the ClaudeOS calendar changes; the ICS calendar is not touched.`);
 }
 
+/**
+ * The calendar_edit reply: finds one ClaudeOS event as calendar_remove does, then changes it: a new title, a new day (its times
+ * stay unless new ones are given), or new times. The ICS calendar is never touched. read and edit default to the ClaudeOS calendar.
+ */
+export function calendarEditReply(
+  args: { title: string; date: string; start?: string; newTitle?: string; newDate?: string; newStart?: string; newEnd?: string; allDay?: boolean; location?: string },
+  read: typeof localEventsIfReadable = localEventsIfReadable,
+  edit: typeof updateLocalEvent = updateLocalEvent,
+) {
+  const w = eventWindow(args.date, undefined, undefined, true);
+  if ('error' in w) return text(w.error, true);
+  const events = read(w.start, w.end);
+  if (!events) return text('The ClaudeOS calendar couldn’t be read just now, so nothing was changed.', true);
+  const want = args.title.trim().toLowerCase();
+  const named = events.filter(e => e.title.trim().toLowerCase() === want);
+  const hits = args.start ? named.filter(e => !e.allDay && clock(e.start) === args.start) : named;
+  const on = dayFmt.format(new Date(w.start));
+  if (!hits.length) {
+    const there = events.map(e => `“${e.title}”`).join(', ');
+    return text(`No event called “${args.title}” is on the ClaudeOS calendar for ${on}.${there ? ` The ClaudeOS events that day are ${there}.` : ' There are no ClaudeOS events that day.'}`, true);
+  }
+  if (hits.length > 1) return text(`More than one “${args.title}” is on ${on}, at ${hits.map(e => clock(e.start)).join(' and ')}. Give the start time to pick one.`, true);
+  const hit = hits[0];
+  // the times stay the same unless new ones are given; a whole-day event stays whole-day unless allDay says otherwise
+  const allDay = args.allDay ?? hit.allDay;
+  const wnd = eventWindow(args.newDate ?? args.date, allDay ? undefined : (args.newStart ?? clock(hit.start)), allDay ? undefined : (args.newEnd ?? clock(hit.end)), allDay);
+  if ('error' in wnd) return text(wnd.error, true);
+  const title = args.newTitle?.trim() || hit.title;
+  const r = edit({ id: hit.id, title, start: wnd.start, end: wnd.end, allDay: wnd.allDay, ...(args.location ? { location: args.location } : {}) });
+  if (r.status === 'error') return text(r.error, true);
+  return text(`Changed “${title}” to ${dayFmt.format(new Date(wnd.start))}${wnd.allDay ? ', all day' : `, ${hm.format(new Date(wnd.start))} to ${hm.format(new Date(wnd.end))}`}.`);
+}
+
 export const calendarServer = createSdkMcpServer({
   name: 'claudeos_calendar',
   version: '1.0.0',
@@ -185,6 +218,22 @@ export const calendarServer = createSdkMcpServer({
         start: z.string().regex(/^\d{2}:\d{2}$/).optional(),
       },
       async (args) => calendarRemoveReply(args)),
+    tool('calendar_edit',
+      'Change an event on the ClaudeOS calendar on the tablet: rename it, move it to another day, or change its times. It finds the event as calendar_remove does. '
+        + 'title and date (YYYY-MM-DD) say which event now; start (HH:MM) only when two share the title. '
+        + 'newTitle, newDate (YYYY-MM-DD), newStart and newEnd (HH:MM), allDay and location change it; anything left out stays. It never changes the ICS calendar.',
+      {
+        title: z.string().min(1).max(80),
+        date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        start: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+        newTitle: z.string().min(1).max(80).optional(),
+        newDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+        newStart: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+        newEnd: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+        allDay: z.boolean().optional(),
+        location: z.string().max(80).optional(),
+      },
+      async (args) => calendarEditReply(args)),
     tool('calendar_add',
       'Add an event to the ClaudeOS calendar on the tablet: the events the family adds in the Calendar app (not the ICS calendar). '
         + 'title; date as YYYY-MM-DD; start and end as HH:MM (24-hour), or allDay for a whole day; location is optional. '

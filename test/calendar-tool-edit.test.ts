@@ -1,0 +1,65 @@
+// Claude's calendar_edit tool renames, moves or re-times one ClaudeOS event (src/apps/calendar/server/tools.ts). Run with: npm test
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { calendarEditReply } from '../src/apps/calendar/server/tools.ts';
+
+// the events on Thursday 3 December 2026
+const ev = (id: string, title: string, h: number) => ({ id, title, start: new Date(2026, 11, 3, h).getTime(), end: new Date(2026, 11, 3, h + 1).getTime(), allDay: false, calendar: 'claudeos' });
+const ok = { status: 'ok' } as never;
+const recorder = (calls: any[]) => (input: unknown) => { calls.push(input); return ok; };
+
+test('a rename keeps the day and the times', () => {
+  const calls: any[] = [];
+  const r = calendarEditReply({ title: 'Dentist', date: '2026-12-03', newTitle: 'Dentist check' }, () => [ev('a', 'Dentist', 10)] as never, recorder(calls));
+  assert.equal(r.isError, undefined);
+  assert.equal(calls[0].title, 'Dentist check');
+  assert.equal(calls[0].start, new Date(2026, 11, 3, 10).getTime());
+  assert.equal(calls[0].end, new Date(2026, 11, 3, 11).getTime());
+});
+
+test('a move to another day keeps the times; new times on the same day change them', () => {
+  const calls: any[] = [];
+  calendarEditReply({ title: 'Dentist', date: '2026-12-03', newDate: '2026-12-04' }, () => [ev('a', 'Dentist', 10)] as never, recorder(calls));
+  assert.equal(calls[0].start, new Date(2026, 11, 4, 10).getTime());
+  calendarEditReply({ title: 'Dentist', date: '2026-12-03', newStart: '15:00', newEnd: '16:00' }, () => [ev('a', 'Dentist', 10)] as never, recorder(calls));
+  assert.equal(calls[1].start, new Date(2026, 11, 3, 15).getTime());
+  assert.equal(calls[1].end, new Date(2026, 11, 3, 16).getTime());
+});
+
+test('an end not after the start is refused, and nothing is changed', () => {
+  const calls: any[] = [];
+  const r = calendarEditReply({ title: 'Dentist', date: '2026-12-03', newStart: '11:00', newEnd: '10:00' }, () => [ev('a', 'Dentist', 10)] as never, recorder(calls));
+  assert.equal(r.isError, true);
+  assert.equal(calls.length, 0);
+});
+
+test('a title not found names the day’s events; two of the same title need a start', () => {
+  const calls: any[] = [];
+  const none = calendarEditReply({ title: 'Gym', date: '2026-12-03', newTitle: 'Yoga' }, () => [ev('a', 'Dentist', 10)] as never, recorder(calls));
+  assert.equal(none.isError, true);
+  assert.match(none.content[0].text, /“Dentist”/);
+  const two = [ev('a', 'Dentist', 10), ev('b', 'Dentist', 14)];
+  const without = calendarEditReply({ title: 'Dentist', date: '2026-12-03', newTitle: 'Check' }, () => two as never, recorder(calls));
+  assert.equal(without.isError, true);
+  assert.equal(calls.length, 0);
+  calendarEditReply({ title: 'Dentist', date: '2026-12-03', start: '14:00', newTitle: 'Check' }, () => two as never, recorder(calls));
+  assert.equal(calls[0].id, 'b');
+});
+
+test('an unreadable calendar is an error, and an edit error is passed through', () => {
+  const unread = calendarEditReply({ title: 'Dentist', date: '2026-12-03', newTitle: 'X' }, () => null, recorder([]));
+  assert.equal(unread.isError, true);
+  const failed = calendarEditReply({ title: 'Dentist', date: '2026-12-03', newTitle: 'X' }, () => [ev('a', 'Dentist', 10)] as never, () => ({ status: 'error', error: 'Nope.' }) as never);
+  assert.equal(failed.isError, true);
+  assert.equal(failed.content[0].text, 'Nope.');
+});
+
+test('the tool is wired in, and its approval card and detail have plain words', () => {
+  const tools = readFileSync(new URL('../src/apps/calendar/server/tools.ts', import.meta.url), 'utf8');
+  const cards = readFileSync(new URL('../src/apps/claude/web/tools.ts', import.meta.url), 'utf8');
+  const describe = readFileSync(new URL('../src/apps/claude/server/describe.ts', import.meta.url), 'utf8');
+  assert.ok(tools.includes("tool('calendar_edit',"));
+  assert.ok(cards.includes("'mcp__claudeos_calendar__calendar_edit': { now: 'Change an event on your calendar', past: 'Changed an event on your calendar', doing: 'Changing an event on your calendar' },"));
+  assert.ok(describe.includes("if (n === 'calendar_edit' && typeof i.title === 'string' && typeof i.date === 'string')"));
+});
