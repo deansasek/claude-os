@@ -87,6 +87,9 @@ function runRadio(a: Record<string, unknown>): Answer {
   if (!name) {
     const last = recent[0];
     if (!last) return { ok: true, data: 'No radio station has played yet.' };
+    // a station already playing is not restarted (that would drop the stream), as the voice says it
+    const already = alreadyPlayingSay(nowPlaying(), mediaState());
+    if (already) return { ok: true, data: already };
     dispatchEvent(new CustomEvent('hub:radio-play', { detail: last }));
     return { ok: true, data: `Playing ${last.name}.` };
   }
