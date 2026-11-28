@@ -21,7 +21,10 @@ export async function newsHeadlines({ count }: { count?: number }, read: typeof 
   // a feed that failed is named, so the reply says the stories may be incomplete (as the News screen does)
   const failed = (r.sources ?? []).filter(s => s.status === 'error').map(s => `${s.name} did not load${s.stale ? ' (showing its stories from before)' : ''}`);
   const note = failed.length ? `\n(${failed.join('; ')}.)` : '';
-  return text(items.slice(0, n).map(i => `${i.source}: ${i.title}`).join('\n') + note);
+  // the stories past the count are counted, so Claude can say how many more there are (the failed-feed note stays last)
+  const more = items.length - n;
+  const moreSay = more ? `\nAnd ${more} more ${more === 1 ? 'headline' : 'headlines'}.` : '';
+  return text(items.slice(0, n).map(i => `${i.source}: ${i.title}`).join('\n') + moreSay + note);
 }
 
 /** The news_topics reply: each News topic and whether it is on, so Claude can say which are switched off. read defaults to topicsView. */
