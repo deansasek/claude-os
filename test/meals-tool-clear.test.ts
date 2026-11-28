@@ -55,5 +55,5 @@ test('the tool is wired in, and its approval card and detail have plain words', 
   assert.ok(turns.includes('claudeos_meals: mealsServer'));
   assert.ok(tools.includes("tool('meals_clear',"));
   assert.ok(cards.includes("'mcp__claudeos_meals__meals_clear': { now: 'Remove a dinner', past: 'Removed a dinner', doing: 'Removing a dinner' },"));
-  assert.ok(describe.includes("if (n === 'meals_clear' && typeof i.day === 'string') return i.day;"));
+  assert.ok(describe.includes("if (n === 'meals_clear' && typeof i.day === 'string') return `${i.day}"));
 });
