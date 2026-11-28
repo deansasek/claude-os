@@ -7,6 +7,10 @@
 // 3 to 10 seconds, on screen or off) sees a reply running or waiting for approval: every tool call happens inside such
 // a turn, and its approval card comes first, so the relay is listening by the time a call needs it.
 import { browser, device, nativeHas } from '../../../core/web/device.ts';
+import { store } from '../../../core/web/dom.ts';
+import { mediaState, nowPlaying } from '../../../core/web/media.ts';
+import { alreadyPlayingSay, isSameStation, matchStation } from '../../../core/web/voice-radio.ts';
+import type { Station } from '../../../apps/radio/api.ts';
 import { batterySay } from '../../../core/web/voice-battery.ts';
 import { wifiSay } from '../../../core/web/voice-wifi.ts';
 import { notify, prefs, quietNow } from '../../../core/web/system.ts';
@@ -16,7 +20,7 @@ import { articleFor, daysText, sayDuration } from '../../../core/web/voice-parse
 import { call } from './sessions/pin.ts';
 import { cur, getControl } from '../../browser/web/state.ts';
 
-type Op = 'read' | 'click' | 'type' | 'screenshot' | 'open' | 'back' | 'timer' | 'alarm' | 'reminder' | 'notify' | 'routine' | 'clock_status' | 'cancel_timer' | 'cancel_alarms' | 'tablet_status' | 'dnd' | 'pause_timer' | 'resume_timer' | 'adjust_timer' | 'list_alarms' | 'volume' | 'theme' | 'switch_off_alarm';
+type Op = 'read' | 'click' | 'type' | 'screenshot' | 'open' | 'back' | 'timer' | 'alarm' | 'reminder' | 'notify' | 'routine' | 'clock_status' | 'cancel_timer' | 'cancel_alarms' | 'tablet_status' | 'dnd' | 'pause_timer' | 'resume_timer' | 'adjust_timer' | 'list_alarms' | 'volume' | 'theme' | 'switch_off_alarm' | 'radio';
 interface Job { id: string; op: Op; ref?: string; text?: string; args?: Record<string, unknown> }
 interface NextReply { ok: boolean; job?: Job | null; error?: string }
 type Answer = { ok: boolean; data: string };
@@ -52,9 +56,32 @@ async function loop(): Promise<void> {
   }
 }
 
+/** radio_play: a saved station plays by its name (a favourite, or a recent one), or the last station that played with no name. The Radio app plays it, as "play Radio 2" does. */
+function runRadio(a: Record<string, unknown>): Answer {
+  let favs: Station[] = [], recent: Station[] = [];
+  try { favs = JSON.parse(store.get('radio.favs') || '[]') as Station[]; } catch { /* none kept */ }
+  try { recent = JSON.parse(store.get('radio.recent') || '[]') as Station[]; } catch { /* none kept */ }
+  const name = str(a.station);
+  if (!name) {
+    const last = recent[0];
+    if (!last) return { ok: true, data: 'No radio station has played yet.' };
+    dispatchEvent(new CustomEvent('hub:radio-play', { detail: last }));
+    return { ok: true, data: `Playing ${last.name}.` };
+  }
+  const hit = matchStation(name, [...favs, ...recent]);
+  if (!hit) return { ok: true, data: `No saved station is called ${name}.` };
+  // the same station already playing is said, not restarted (as the voice says it)
+  const np = nowPlaying();
+  const already = isSameStation(np?.title, hit) ? alreadyPlayingSay(np, mediaState()) : null;
+  if (already) return { ok: true, data: already };
+  dispatchEvent(new CustomEvent('hub:radio-play', { detail: hit }));
+  return { ok: true, data: `Playing ${hit.name}.` };
+}
+
 function run(job: Job): Promise<Answer> | Answer {
   if (job.op === 'routine') return runRoutine(job.args || {});
   if (job.op === 'clock_status' || job.op === 'cancel_timer' || job.op === 'cancel_alarms' || job.op === 'pause_timer' || job.op === 'resume_timer' || job.op === 'adjust_timer' || job.op === 'list_alarms' || job.op === 'switch_off_alarm') return runClock(job.op, job.args || {});
+  if (job.op === 'radio') return runRadio(job.args || {});
   if (job.op === 'tablet_status') return runStatus();
   if (job.op === 'dnd') return runDnd(job.args || {});
   if (job.op === 'volume') return runVolume(job.args || {});
