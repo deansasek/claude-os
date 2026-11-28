@@ -63,7 +63,6 @@ function run(job: Job): Promise<Answer> | Answer {
   return runBrowser(job);
 }
 
-/** The tablet's battery and Wi-Fi for Claude: the same words the voice gives (batterySay, wifiSay). Read only. */
 /** The free space on the tablet’s data partition, when the app build reports it: "31.4 GB free of 58.0 GB. ". Empty when it does not. */
 function storageSay(): string {
   if (!nativeHas('storage')) return '';
@@ -75,13 +74,14 @@ function storageSay(): string {
   } catch { return ''; }
 }
 
+/** The tablet's status for Claude: battery, Wi-Fi, free storage and Do Not Disturb, with the words the voice gives (batterySay, wifiSay). Read only. */
 function runStatus(): Answer {
   try {
     // Do Not Disturb is the same flag the Control Center tile and the voice set (prefs.dnd), read here so Claude can tell
     // quiet hours mute chimes and speech too, so say them when Do Not Disturb is off and they are on now
     const quietSay = !prefs.dnd && quietNow() ? 'Quiet hours are on now, so chimes and speech are muted. ' : '';
     return { ok: true, data: `${batterySay(device.battery())} ${wifiSay(device.wifi())} ${storageSay()}${quietSay}Do Not Disturb is ${prefs.dnd ? 'on' : 'off'}.` };
-  } catch { return { ok: false, data: 'I can’t read the tablet’s battery or Wi-Fi right now.' }; }
+  } catch { return { ok: false, data: 'I can’t read the tablet’s status right now.' }; }
 }
 
 /** The screen's mode for Claude: the same modes Settings and the voice set (theme.ts). With none, it says the current mode. */

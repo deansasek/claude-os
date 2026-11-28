@@ -22,7 +22,7 @@ test('the tablet answers with the battery and Wi-Fi words the voice uses', () =>
 });
 
 test('the approval card names the tablet_status tool', () => {
-  assert.ok(cards.includes("'mcp__claudeos_tablet__tablet_status': { now: 'Check the tablet’s battery and Wi-Fi', past: 'Checked the tablet’s battery and Wi-Fi', doing: 'Checking the battery and Wi-Fi' },"));
+  assert.ok(cards.includes("'mcp__claudeos_tablet__tablet_status': { now: 'Check the tablet’s status', past: 'Checked the tablet’s status', doing: 'Checking the tablet’s status' },"));
 });
 
 test('tablet_status also says whether Do Not Disturb is on, read from prefs.dnd', () => {
@@ -36,4 +36,9 @@ test('tablet_status says quiet hours are on now, with Do Not Disturb off, as the
   const relay = read('web/browser-relay.ts');
   assert.ok(relay.includes("const quietSay = !prefs.dnd && quietNow() ? 'Quiet hours are on now, so chimes and speech are muted. ' : '';"));
   assert.ok(relay.includes("import { notify, prefs, quietNow } from '../../../core/web/system.ts';"));
+});
+
+test('a failed status read says the tablet status, not only battery or Wi-Fi', () => {
+  assert.ok(relay.includes("I can’t read the tablet’s status right now."));
+  assert.ok(!relay.includes("I can’t read the tablet’s battery or Wi-Fi right now."));
 });
