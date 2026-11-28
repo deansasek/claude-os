@@ -138,6 +138,7 @@ export interface ClockApi {
   nextAlarm(): { h: number; m: number; when: string; at: number } | null;
   /** Every alarm that is on (or snoozed), soonest first; days as Date.getDay values, [] = once. */
   alarmsOn(): { h: number; m: number; days: number[]; when: string; label?: string; claude?: boolean }[];
+  alarmsSwitchedOff(): { h: number; m: number; days: number[]; label: string }[];
 }
 let clock: ClockApi | null = null;
 export function provideClock(api: ClockApi): void { clock = api; }

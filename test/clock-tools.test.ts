@@ -73,7 +73,7 @@ test('list_alarms is a Claude tool: the alarms that are on, soonest first, with 
   assert.ok(tablet.includes("tool('list_alarms',"));
   assert.ok(relay.includes("if (op === 'list_alarms') {"));
   assert.ok(relay.includes("const all = clock.alarmsOn();"));
-  assert.ok(relay.includes("if (!all.length) return { ok: true, data: 'No alarms are on.' };"));
+  assert.ok(relay.includes('if (!all.length) return { ok: true, data: `No alarms are on.${offSay}` };'));
 });
 
 test('clock_status names the named timers, so Claude can give one by its label', () => {
