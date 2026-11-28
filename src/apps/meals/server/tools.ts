@@ -4,7 +4,7 @@
 // Each call is an ordinary tool call, so it goes through canUseTool (the approval card on the tablet) first.
 import { createSdkMcpServer, tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
-import { addLocalEvent, localEventsIfReadable, updateLocalEvent } from '../../calendar/server/local.ts';
+import { addLocalEvent, deleteLocalEvent, localEventsIfReadable, updateLocalEvent } from '../../calendar/server/local.ts';
 import { DINNER, dinnerTitle, dinnersIn, mondayOf, weekDays } from '../web/week.ts';
 
 const text = (t: string, isError = false) => ({ content: [{ type: 'text' as const, text: t }], ...(isError ? { isError: true } : {}) });
@@ -54,6 +54,32 @@ export function mealsPlanReply(
   return text(`${existing ? 'Changed' : 'Planned'} ${dayName.format(target.date)}’s dinner: ${title.slice(DINNER.length)}.`);
 }
 
+/**
+ * The meals_clear reply. day is as for meals_plan. It takes off the dinner set for that night (the Meals page's Remove button);
+ * a night with no dinner is said, not an error. Nothing else on the calendar changes.
+ */
+export function mealsClearReply(
+  { day, week }: { day: string; week?: number },
+  now: Date = new Date(),
+  read: typeof localEventsIfReadable = localEventsIfReadable,
+  del: typeof deleteLocalEvent = deleteLocalEvent,
+) {
+  const monday = mondayOf(now);
+  const want = day.trim().toLowerCase();
+  const iso = /^\d{4}-\d{2}-\d{2}$/.test(want);
+  const weeks = iso ? [0, 1] : [week ?? 0];
+  const days = weeks.flatMap(w => weekDays(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 7 * w)));
+  const target = days.find(d => d.iso === want || dayName.format(d.date).toLowerCase() === want);
+  if (!target) return text(iso ? `Meals plans this week and next only, so ${day} is outside them.` : `There’s no day “${day}” in that week. Use a weekday name, or a date such as 2026-12-03.`, true);
+  const events = read(days[0].start, days[days.length - 1].end);
+  if (!events) return text('The dinner plan couldn’t be read just now, so nothing was changed.', true);
+  const existing = dinnersIn(events).find(x => x.start >= target.start && x.start < target.end);
+  if (!existing) return text(`No dinner is planned for ${dayName.format(target.date)}, so nothing was removed.`);
+  const r = del(existing.id);
+  if (r.status === 'error') return text(r.error, true);
+  return text(`Removed ${dayName.format(target.date)}’s dinner: ${existing.text}.`);
+}
+
 export const mealsServer = createSdkMcpServer({
   name: 'claudeos_meals',
   version: '1.0.0',
@@ -73,5 +99,11 @@ export const mealsServer = createSdkMcpServer({
         week: z.number().int().min(0).max(1).optional(),
       },
       async (args) => mealsPlanReply(args)),
+    tool('meals_clear',
+      'Take the dinner off the plan for one night on the ClaudeOS Meals app. Nothing else on the calendar changes. '
+        + 'day: a weekday name ("Thursday") in the week set by week, or a date ("2026-12-03") this week or next. '
+        + 'week: 0 for this week (the default) or 1 for next week.',
+      { day: z.string().min(1).max(40), week: z.number().int().min(0).max(1).optional() },
+      async (args) => mealsClearReply(args)),
   ],
 });
