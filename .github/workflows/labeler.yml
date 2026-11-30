@@ -11,7 +11,7 @@ jobs:
     steps:
       # The labeler reads .github/labeler.yml from the base branch only and never checks out the PR's code.
       - name: Label the pull request from the path rules
-        uses: actions/labeler@v5
+        uses: actions/labeler@v7
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
           sync-labels: false
