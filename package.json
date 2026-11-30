@@ -24,7 +24,7 @@
   },
   "type": "module",
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@types/yauzl": "^3.4.0",
     "typescript": "^7.0.2",
     "yauzl": "^3.4.0"
