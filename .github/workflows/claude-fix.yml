@@ -160,7 +160,7 @@ jobs:
       # The fix opens the pull request as ClaudeOS Bot (a GitHub App), so the Claude review can approve it.
       - name: Create a ClaudeOS Bot token
         id: bot
-        uses: actions/create-github-app-token@v2
+        uses: actions/create-github-app-token@v3
         with:
           app-id: ${{ secrets.FIX_APP_ID }}
           private-key: ${{ secrets.FIX_APP_PRIVATE_KEY }}
